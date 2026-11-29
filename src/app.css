@@ -24,9 +24,12 @@ button { font: inherit; }
 .tabs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding-bottom: var(--safe-bottom); background: rgba(6,10,28,.82); }
 .tabs > nav { border-top: none !important; }
 
-/* Bande collée en bas d'un écran (bouton principal, enregistrement). */
-.dock { position: sticky; bottom: 0; padding: 26px var(--gutter) 8px; background: linear-gradient(180deg, rgba(11,18,48,0), var(--nuit-900) 26px); z-index: 3; }
-.screen.no-tabs .dock { padding-bottom: calc(var(--safe-bottom) + 8px); }
+/* Bande collée en bas d'un écran (bouton principal, enregistrement) : opaque et posée sur la barre d'onglets,
+   pour qu'aucun portrait ne passe dessous ni à travers. L'écran qui en a une s'arrête juste au-dessus des onglets. */
+.screen:has(> .dock) { padding-bottom: var(--tabs-space); }
+.screen.no-tabs:has(> .dock) { padding-bottom: 0; }
+.dock { position: sticky; bottom: 0; z-index: 3; margin-top: 18px; padding: 12px var(--gutter) 14px; display: flex; flex-direction: column; gap: 10px; background: var(--nuit-950); border-top: 1px solid var(--line-dark); box-shadow: 0 -14px 28px rgba(3,6,20,.55); }
+.screen.no-tabs .dock { padding-bottom: calc(var(--safe-bottom) + 12px); }
 
 .pad { padding: 0 var(--gutter); }
 .stack { display: flex; flex-direction: column; gap: 14px; }
