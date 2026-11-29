@@ -6,7 +6,7 @@ import { useGame } from '../store/game-store.jsx';
 import { back } from '../lib/nav.js';
 import { useFeedback } from '../components/feedback.jsx';
 import { explain } from '../lib/errors.js';
-import { Screen, Eyebrow, showDate } from '../components/shared.jsx';
+import { Screen, Eyebrow, SavedLine, showDate } from '../components/shared.jsx';
 import { PHASES, PODIUM_LABELS } from '../game.js';
 
 // <input type="datetime-local"> parle en heure locale du téléphone.
@@ -56,6 +56,7 @@ export function Regie() {
       <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 4 }}>
         <div className="muted">Ce que tu publies arrive tout de suite sur tous les téléphones et ferme le vote en cours. Suis l’ordre de l’émission.</div>
         <StageRail stages={PHASES} current={stage + 1} />
+        {stage >= 0 && stage < 3 && <OnStage />}
 
         {stage < 0 && <Card tone="glow">
           <Eyebrow>Étape 1 · Lancement</Eyebrow>
@@ -69,7 +70,7 @@ export function Regie() {
           <div style={{ font: '500 22px/1.2 var(--font-display)', margin: '8px 0 12px' }}>Touche les 12 qualifiées · {d12.length}/12</div>
           <div className="grid4">{g.candidates.map((m) => <MissTile key={m.id} miss={m} width={72} selected={d12.includes(m.id)} dim={d12.length === 12 && !d12.includes(m.id)} onClick={() => toggle(d12, setD12, 12)(m.id)} />)}</div>
           <div style={{ height: 14 }} />
-          <Button block disabled={busy || d12.length !== 12} icon="megaphone" onClick={() => publish({ stage: 1, top12: d12, top5: [], podium: [] }, { title: 'Publier le Top 12 ?', body: d12.map((id) => byId[id].region).join(', ') + '. Le revote du Top 12 se ferme, les points tombent.', done: 'Top 12 publié' })}>Publier le Top 12</Button>
+          <Button block disabled={busy || d12.length !== 12} icon="megaphone" onClick={() => publish({ stage: 1, top12: d12, top5: [], podium: [], on_stage: [] }, { title: 'Publier le Top 12 ?', body: d12.map((id) => byId[id].region).join(', ') + '. Le revote du Top 12 se ferme, les points tombent.', done: 'Top 12 publié' })}>Publier le Top 12</Button>
         </Card>}
 
         {stage === 1 && <Card tone="glow">
@@ -77,7 +78,7 @@ export function Regie() {
           <div style={{ font: '500 22px/1.2 var(--font-display)', margin: '8px 0 12px' }}>Touche les 5 finalistes · {d5.length}/5</div>
           <div className="grid4">{show.top12.map((id) => <MissTile key={id} miss={byId[id]} width={72} selected={d5.includes(id)} dim={d5.length === 5 && !d5.includes(id)} onClick={() => toggle(d5, setD5, 5)(id)} />)}</div>
           <div style={{ height: 14 }} />
-          <Button block disabled={busy || d5.length !== 5} icon="megaphone" onClick={() => publish({ stage: 2, top5: d5, podium: [] }, { title: 'Publier le Top 5 ?', body: d5.map((id) => byId[id].region).join(', ') + '. Le revote du Top 5 se ferme.', done: 'Top 5 publié' })}>Publier le Top 5</Button>
+          <Button block disabled={busy || d5.length !== 5} icon="megaphone" onClick={() => publish({ stage: 2, top5: d5, podium: [], on_stage: [] }, { title: 'Publier le Top 5 ?', body: d5.map((id) => byId[id].region).join(', ') + '. Le revote du Top 5 se ferme.', done: 'Top 5 publié' })}>Publier le Top 5</Button>
         </Card>}
 
         {stage === 2 && <Card tone="glow">
@@ -91,7 +92,7 @@ export function Regie() {
             {show.top5.filter((id) => !dPod.includes(id)).map((id) => <MissPortrait key={id} miss={byId[id]} width={64} onClick={() => placePod(id)} />)}
           </div>
           <div style={{ height: 14 }} />
-          <Button block disabled={busy || dPod.filter(Boolean).length !== 5} icon="crown-simple" onClick={() => publish({ stage: 3, podium: dPod }, { title: label(dPod[0]) + ' est Miss France 2027 ?', body: 'Podium : ' + dPod.map((id, i) => (i + 1) + '. ' + byId[id].region).join(' · ') + '. Le podium se ferme, le classement devient final.', done: 'Couronnement publié' })}>Publier le couronnement</Button>
+          <Button block disabled={busy || dPod.filter(Boolean).length !== 5} icon="crown-simple" onClick={() => publish({ stage: 3, podium: dPod, on_stage: [] }, { title: label(dPod[0]) + ' est Miss France 2027 ?', body: 'Podium : ' + dPod.map((id, i) => (i + 1) + '. ' + byId[id].region).join(' · ') + '. Le podium se ferme, le classement devient final.', done: 'Couronnement publié' })}>Publier le couronnement</Button>
         </Card>}
 
         {stage === 3 && <Card tone="glow" style={{ display: 'flex', gap: 12, alignItems: 'center' }}>
@@ -111,5 +112,26 @@ export function Regie() {
         </Card>
       </div>
     </Screen>
+  );
+}
+
+// Miss sur scène : la régie touche les Miss qui défilent ; chez tout le monde, elles passent en tête de la grille de notation.
+// Chaque toucher est enregistré tout de suite (dernier état gagnant) ; chaque annonce vide la scène.
+function OnStage() {
+  const g = useGame();
+  const pool = g.stage === 0 ? g.candidates.map((m) => m.id) : g.stage === 1 ? g.show.top12 : g.show.top5;
+  const on = g.show.on_stage || [];
+  const toggle = (id) => g.setOnStage(on.includes(id) ? on.filter((x) => x !== id) : [...on, id]);
+  return (
+    <Card tone="glow">
+      <Eyebrow>Pendant le live · sur scène</Eyebrow>
+      <div style={{ font: '500 22px/1.2 var(--font-display)', margin: '8px 0 6px' }}>Qui défile maintenant ?</div>
+      <div className="muted" style={{ marginBottom: 12 }}>Touche les Miss à l’écran : elles passent en tête de la grille de notation de tout le monde. Retouche-les quand elles sortent.</div>
+      <div className="grid4">{pool.map((id) => <MissTile key={id} miss={g.byId[id]} width={72} selected={on.includes(id)} onClick={() => toggle(id)} />)}</div>
+      <div style={{ display: 'flex', flexDirection: 'column', gap: 10, marginTop: 14 }}>
+        <SavedLine state={g.saving.onstage} text={on.length ? on.length + ' sur scène' : 'scène vide'} idle={on.length ? on.length + ' sur scène' : 'Personne sur scène'} />
+        {on.length > 0 && <Button variant="secondary" size="sm" icon="eraser" onClick={() => g.setOnStage([])}>Plus personne sur scène</Button>}
+      </div>
+    </Card>
   );
 }

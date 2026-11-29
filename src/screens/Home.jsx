@@ -1,6 +1,6 @@
-import { Countdown, Button, Card, ProgressBar, PointsPill, Icon, Badge, MissPortrait, Avatar } from '../ds/index.js';
+import { Countdown, Button, Card, ProgressBar, PointsPill, Icon, Badge, MissPortrait, Avatar, IconButton } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
-import { goTab } from '../lib/nav.js';
+import { goTab, navigate } from '../lib/nav.js';
 import { Screen, Wordmark, Eyebrow, showDate, ordinal } from '../components/shared.jsx';
 import { MAX, STAGES, standings, isReady } from '../game.js';
 
@@ -25,6 +25,7 @@ export function Home({ openIntro, openProfile }) {
         <Wordmark />
         <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
           {stage >= 1 && <PointsPill points={me.total} />}
+          {g.isAdmin && <IconButton icon="sliders-horizontal" label="Régie de la soirée" size={48} onClick={() => navigate('/regie')} />}
           <button type="button" onClick={openProfile} aria-label="Mon profil" className="mp-press" style={{ width: 48, height: 48, display: 'inline-flex', alignItems: 'center', justifyContent: 'center', background: 'none', border: 'none', padding: 0, cursor: 'pointer' }}>
             <Avatar name={g.myName} src={g.profile?.avatar_url} size={38} ring />
           </button>

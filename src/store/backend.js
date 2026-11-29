@@ -28,7 +28,7 @@ const cloud = {
   async leave(uid) { must(await supabase.from('mf_players').delete().eq('user_id', uid)); },
 
   async loadCandidates() { return must(await supabase.from('mf_candidates').select('id, number, region, name, age, ville').order('number')).map(withPhoto); },
-  async loadShow() { return must(await supabase.from('mf_show').select('stage, locks_at, top12, top5, podium, group_name, updated_at').single()); },
+  async loadShow() { return must(await supabase.from('mf_show').select('stage, locks_at, top12, top5, podium, on_stage, group_name, updated_at').single()); },
   subscribeShow(cb) {
     const ch = supabase.channel('mf-show')
       .on('postgres_changes', { event: 'UPDATE', schema: 'public', table: 'mf_show' }, (payload) => cb(payload.new))
@@ -53,7 +53,7 @@ const cloud = {
     else must(await supabase.from('mf_notes').upsert({ candidate_id: id, scores }, { onConflict: 'user_id,candidate_id' }));
   },
   async saveDuels(d) { must(await supabase.from('mf_duels').upsert({ n: d.n, ratings: d.ratings, counts: d.counts }, { onConflict: 'user_id' })); },
-  async updateShow(patch) { return must(await supabase.from('mf_show').update(patch).eq('id', true).select('stage, locks_at, top12, top5, podium, group_name, updated_at').single()); },
+  async updateShow(patch) { return must(await supabase.from('mf_show').update(patch).eq('id', true).select('stage, locks_at, top12, top5, podium, on_stage, group_name, updated_at').single()); },
 };
 
 // Le mode démo n'entre dans le paquet que si VITE_LOCAL=1 : aucune donnée fictive dans l'app publiée.

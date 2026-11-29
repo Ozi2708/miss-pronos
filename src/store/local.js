@@ -26,7 +26,7 @@ const FRIENDS = [
 
 const fresh = () => ({
   session: null, player: null,
-  show: { stage: -1, locks_at: LOCKS, top12: [], top5: [], podium: [], group_name: 'Les Couronnes', updated_at: new Date().toISOString() },
+  show: { stage: -1, locks_at: LOCKS, top12: [], top5: [], podium: [], on_stage: [], group_name: 'Les Couronnes', updated_at: new Date().toISOString() },
   mine: { prono: null, live: null, notes: {}, duels: null },
 });
 let db;

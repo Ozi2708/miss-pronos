@@ -4,10 +4,11 @@
 // La régie fait avancer les étapes ; l'annonce arrive en direct sur tous les téléphones.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TopBar, PointsPill, StageRail, RevoteCard, MissPortrait, MissTile, RankSlot, Button, Icon, Scorecard, Sheet, Shine, GoldBurst, Card, Countdown } from '../ds/index.js';
+import { TopBar, PointsPill, IconButton, StageRail, RevoteCard, MissPortrait, MissTile, RankSlot, Button, Icon, Scorecard, Sheet, Shine, GoldBurst, Card, Countdown } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
 import { back, goTab, navigate } from '../lib/nav.js';
 import { Screen, Eyebrow, SavedLine, fr1, ordinal, showDate } from '../components/shared.jsx';
+import { Badge } from '../ds/index.js';
 import { STAGES, BAREME, PODIUM_LABELS, standings, score, lines, hitsIn } from '../game.js';
 
 const PTS = BAREME.live;
@@ -22,6 +23,7 @@ export function Live({ pick }) {
   const s = Math.max(0, stage);
   const live = { top12: mine.live.top12 ?? mine.prono.top12, top5: mine.live.top5, podium: mine.live.podium };
   const [slot, setSlot] = useState(null);
+  const [rating, setRating] = useState(null);
   // fresh : l'annonce qui vient de tomber (célébrée une fois par téléphone).
   const [fresh, setFresh] = useState(() => (stage >= 1 && seenStage() < stage ? stage : null));
   const lastStage = useRef(stage);
@@ -56,8 +58,9 @@ export function Live({ pick }) {
 
   return (
     <Screen label="Live">
-      <TopBar eyebrow={stage < 0 ? 'TF1 · ' + when.day + ' · ' + when.time : stage < 3 ? 'En direct · TF1' : 'Soirée terminée'} title="Live" right={s >= 1 ? <PointsPill points={me.total} delta={me.total - before || null} /> : null} />
+      <TopBar eyebrow={stage < 0 ? 'TF1 · ' + when.day + ' · ' + when.time : stage < 3 ? 'En direct · TF1' : 'Soirée terminée'} title="Live" right={(s >= 1 || g.isAdmin) ? <>{s >= 1 && <PointsPill points={me.total} delta={me.total - before || null} />}{g.isAdmin && <IconButton icon="sliders-horizontal" label="Régie de la soirée" size={48} onClick={() => navigate('/regie')} />}</> : null} />
       <div className="pad" style={{ paddingTop: 4, paddingBottom: 16 }}><StageRail stages={STAGES} current={stage < 0 ? -1 : stage} /></div>
+      {g.onStage.length > 0 && <div style={{ marginBottom: 14 }}><OnStageStrip open={setRating} /></div>}
 
       <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
         {stage < 0 && <Card tone="glow">
@@ -114,7 +117,8 @@ export function Live({ pick }) {
         </RevoteCard></div>}
       </div>
 
-      {stage < 3 && <LiveAnalyse pool={pool} stage={s} live={live} />}
+      {stage < 3 && <LiveAnalyse pool={pool} open={setRating} />}
+      {rating && createPortal(<QuickRate id={rating} stage={s} live={live} onClose={() => setRating(null)} />, document.getElementById('root'))}
     </Screen>
   );
 }
@@ -157,9 +161,8 @@ function LivePick({ field, max, from, chosen }) {
 
 // Analyse en direct : retrouver la Miss en un coup d'œil (grille de visages, dans l'ordre des écharpes), puis sa fiche :
 // les critères observables à cette étape et l'ajout au vote en cours.
-function LiveAnalyse({ pool, stage, live }) {
+function LiveAnalyse({ pool, open: setOpen }) {
   const g = useGame();
-  const [open, setOpen] = useState(null);
   const rated = pool.filter((id) => g.myAvg(id) != null).length;
   const jury = pool.map((id) => ({ id, a: g.myAvg(id) })).filter((x) => x.a != null).sort((a, b) => b.a - a.a);
   return (
@@ -185,7 +188,35 @@ function LiveAnalyse({ pool, stage, live }) {
           </button>)}
         </div>
       </div>}
-      {open && createPortal(<QuickRate id={open} stage={stage} live={live} onClose={() => setOpen(null)} />, document.getElementById('root'))}
+    </div>
+  );
+}
+
+// Les Miss que la régie a mises « sur scène » : en tête, au-dessus de la grille. Seules celles qui arrivent
+// pendant qu'on regarde montent en place (revenir sur l'onglet ne rejoue rien) ; celles qui sortent disparaissent net.
+function OnStageStrip({ open }) {
+  const g = useGame();
+  // Heure d'arrivée de chaque Miss sur scène (0 = déjà là à l'ouverture) : la montée garde sa classe le temps de se jouer.
+  const arrived = useRef(null);
+  if (arrived.current === null) arrived.current = new Map(g.onStage.map((id) => [id, 0]));
+  const now = Date.now();
+  g.onStage.forEach((id) => { if (!arrived.current.has(id)) arrived.current.set(id, now); });
+  [...arrived.current.keys()].forEach((id) => { if (!g.onStage.includes(id)) arrived.current.delete(id); });
+  const fresh = g.onStage.filter((id) => now - arrived.current.get(id) < 600);
+  if (!g.onStage.length) return null;
+  return (
+    <div className="pad">
+      <div style={{ borderRadius: 'var(--r-lg)', padding: '14px 14px 12px', background: 'var(--surface-1)', boxShadow: 'var(--glow-live)', display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          <Badge tone="live" dot>Sur scène</Badge>
+          <span className="faint" style={{ marginLeft: 'auto' }}>D’après la régie · touche pour noter</span>
+        </div>
+        <div className="scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
+          {g.onStage.map((id) => <div key={id} className={fresh.includes(id) ? 'mp-rise' : undefined} style={{ flexShrink: 0 }}>
+            <MissTile miss={g.byId[id]} width={80} note={g.myAvg(id)} onClick={() => open(id)} />
+          </div>)}
+        </div>
+      </div>
     </div>
   );
 }

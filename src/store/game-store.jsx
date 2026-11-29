@@ -180,6 +180,11 @@ export function GameProvider({ children }) {
       commit({ ...m, duels });
       queue('duels', () => backend.saveDuels(duels), 800);
     },
+    /** Régie : les Miss sur scène, affichées tout de suite et enregistrées en arrière-plan. */
+    setOnStage(ids) {
+      setShow((sh) => ({ ...sh, on_stage: ids }));
+      queue('onstage', () => backend.updateShow({ on_stage: ids }), 300);
+    },
     async updateShow(patch) {
       const row = await backend.updateShow(patch);
       setShow(row);
@@ -218,6 +223,7 @@ export function GameProvider({ children }) {
       session, uid, profile, player, candidates, byId, label, show, stage, R, board, mine, players, saving, loadError,
       myName, isAdmin: profile?.role === 'admin', groupName: show?.group_name || 'Les Couronnes',
       groupNote, groupJurors, myAvg, pronoOpen: stage < 0,
+      onStage: stage >= 0 && stage < 3 ? (show?.on_stage || []) : [],
       status: session === undefined ? 'loading' : !session ? 'out' : loadError && player === undefined ? 'error' : player === undefined || !show ? 'loading' : !player ? 'join' : !mine ? 'loading' : 'in',
       ...actions,
     };

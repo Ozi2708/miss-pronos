@@ -4,11 +4,12 @@
 // Tout vient du barème commun (game.js) et des résultats publiés par la régie : rien n'est saisi à la main.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
-import { TopBar, IconButton, StageRail, SegmentedControl, Card, PlayerRow, Avatar, Button, Badge, Icon, BoardingPass, Trophy, AnimatedNumber, GoldBurst, Sheet, useFlip } from '../ds/index.js';
+import { TopBar, IconButton, StageRail, SegmentedControl, Card, PlayerRow, Avatar, Button, Badge, Icon, BoardingPass, Trophy, AnimatedNumber, GoldBurst, Sheet, TextField, useFlip } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
 import { goTab } from '../lib/nav.js';
 import { share, appUrl } from '../lib/share.js';
 import { useFeedback } from '../components/feedback.jsx';
+import { explain } from '../lib/errors.js';
 import { Screen, Eyebrow, ordinal, fr1, pts, showDate } from '../components/shared.jsx';
 import { PHASES, ROUNDS, MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, BAREME, standings, tieNote, round, favorites, status, trophies, lines, isReady } from '../game.js';
 
@@ -24,7 +25,7 @@ export function Classement() {
   };
   return (
     <Screen label="Classement">
-      <TopBar eyebrow={'Groupe · ' + g.groupName} title="Classement" right={<><IconButton icon="info" label="Comment on compte les points" size={44} onClick={() => setSheet({ kind: 'bareme' })} /><IconButton icon="user-plus" label="Inviter" size={44} onClick={invite} /></>} />
+      <TopBar eyebrow={'Groupe · ' + g.groupName} title="Classement" right={<>{g.isAdmin && <IconButton icon="pencil-simple" label="Renommer le groupe" size={48} onClick={() => setSheet({ kind: 'rename' })} />}<IconButton icon="info" label="Comment on compte les points" size={48} onClick={() => setSheet({ kind: 'bareme' })} /><IconButton icon="user-plus" label="Inviter" size={48} onClick={invite} /></>} />
       <div className="pad" style={{ paddingTop: 4, paddingBottom: 16 }}><StageRail stages={PHASES} current={stage + 1} /></div>
       <div className="pad" style={{ paddingBottom: 18 }}>
         <SegmentedControl value={view} onChange={setView} options={[{ value: 'joueurs', label: 'Joueurs' }, { value: 'soiree', label: 'Soirée' }, { value: 'miss', label: 'Miss' }, { value: 'trophees', label: 'Trophées' }]} />
@@ -33,8 +34,8 @@ export function Classement() {
       {view === 'soiree' && <ClSoiree />}
       {view === 'miss' && <ClMiss />}
       {view === 'trophees' && <ClTrophees />}
-      {sheet && createPortal(<Sheet label={sheet.kind === 'bareme' ? 'Barème' : 'Joueur'} onClose={() => setSheet(null)}>
-        {sheet.kind === 'bareme' ? <ClBareme /> : <ClPlayer id={sheet.id} />}
+      {sheet && createPortal(<Sheet label={sheet.kind === 'bareme' ? 'Barème' : sheet.kind === 'rename' ? 'Renommer le groupe' : 'Joueur'} onClose={() => setSheet(null)} maxHeight={sheet.kind === 'rename' ? '70%' : undefined}>
+        {sheet.kind === 'bareme' ? <ClBareme /> : sheet.kind === 'rename' ? <ClRename /> : <ClPlayer id={sheet.id} />}
       </Sheet>, document.getElementById('root'))}
     </Screen>
   );
@@ -446,4 +447,29 @@ function ClBareme() {
     {sec('En cas d’égalité')}
     <div className="muted" style={{ lineHeight: 1.5 }}>1. avoir trouvé Miss France dès l’avant-show ; 2. le plus de Miss du Top 12 trouvées en prono ; 3. le plus de places exactes sur le podium du live. Sinon, ex aequo.</div>
   </div>;
+}
+
+// Admins : renommer le groupe (visible partout : accueil, classement, palmarès partagé).
+function ClRename() {
+  const g = useGame();
+  const { toast } = useFeedback();
+  const box = useRef(null);
+  const [name, setName] = useState(g.groupName);
+  const [busy, setBusy] = useState(false);
+  const save = async (e) => {
+    e.preventDefault();
+    const v = name.trim();
+    if (v.length < 2 || v.length > 40) return toast('Le nom du groupe fait entre 2 et 40 caractères.', 'error');
+    setBusy(true);
+    try {
+      await g.updateShow({ group_name: v });
+      toast('Groupe renommé : « ' + v + ' »');
+      box.current?.closest('[role="dialog"]')?.querySelector('button[aria-label="Fermer"]')?.click();
+    } catch (err) { toast(explain(err), 'error'); setBusy(false); }
+  };
+  return <form ref={box} onSubmit={save} style={{ display: 'flex', flexDirection: 'column', gap: 14, paddingBottom: 6 }}>
+    <div style={{ font: '500 26px/1.15 var(--font-display)' }}>Renommer le groupe</div>
+    <TextField label="Nom du groupe" name="group" autoComplete="off" value={name} onChange={setName} hint="Visible par tous les joueurs." />
+    <Button type="submit" block icon="check" disabled={busy || name.trim() === g.groupName}>{busy ? 'Un instant…' : 'Enregistrer'}</Button>
+  </form>;
 }
