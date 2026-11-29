@@ -21,7 +21,7 @@ Pronos et live de **Miss France 2027** (samedi 12 décembre 2026, 21h10, TF1, Ar
 3. **Retour Android** : le swipe depuis le bord et le bouton retour ramènent toujours à l'écran ou à l'état précédent, et ne ferment l'app que depuis l'accueil. Toute navigation passe par `src/lib/nav.js` (`navigate`, `back`, `reset`, `goTab`). Les panneaux du bas (`Sheet` du design system) et l'intro posent leur propre entrée d'historique ; `navigate` depuis un panneau ouvert le referme d'abord. Teste ce geste sur chaque écran touché.
 4. **Textes en français**, tutoiement, phrases courtes, chiffres à la française. Erreurs : messages qui disent quoi faire, centralisés dans `src/lib/errors.js` (codes renvoyés par la base : `PRONOS_CLOSED`, `VOTE_CLOSED`…).
 5. **Animations** : skills d'Emil Kowalski (`animate` pour construire, `review-animations` pour relire), `prefers-reduced-motion` respecté, 1 à 3 micro-interactions par écran.
-6. **Avant de dire « c'est fini »** : `npm test` et `npm run build` passent, aucune erreur console, parcours principal testé en émulation mobile (mode démo), geste retour testé, branche dédiée + preview Vercel, lien donné à Val. Pas de push direct sur `main` sans son accord.
+6. **Avant de dire « c'est fini »** : `npm test` et `npm run build` passent, aucune erreur console, parcours principal testé en émulation mobile (mode démo), geste retour testé. **Mise en ligne : Val a donné son accord permanent** (« met en ligne, toujours ») : une fois ces vérifications passées, pousse sur `main` (Vercel republie), vérifie le déploiement et donne-lui le lien.
 
 ## Commandes
 
