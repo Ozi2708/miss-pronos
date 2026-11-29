@@ -46,3 +46,9 @@ export function showDate(iso) {
   const time = new Intl.DateTimeFormat('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Europe/Paris' }).format(d).replace(':', 'h');
   return { day: day.charAt(0).toUpperCase() + day.slice(1), time };
 }
+
+/** Une ligne ou une carte qui se touche : rôle de bouton, clavier (Entrée, Espace) et retour d'appui du design system. */
+export function Tap({ onClick, label, style, children }) {
+  const key = (e) => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); onClick(); } };
+  return <div role="button" tabIndex={0} aria-label={label} onClick={onClick} onKeyDown={key} className="mp-press-soft" style={{ cursor: 'pointer', WebkitTapHighlightColor: 'transparent', ...style }}>{children}</div>;
+}

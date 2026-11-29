@@ -39,6 +39,8 @@ Node.js 22.12 ou plus. Doc des librairies (React 18, Vite 8, vite-plugin-pwa 2, 
 
 - `src/App.jsx` — coquille : session, onglets (vrais chemins `/`, `/pronos`, `/live`, `/live/top12`, `/live/top5`, `/duel`, `/classement`, `/regie`), intro (première arrivée), profil.
 - `src/game.js` — le jeu, pur et testé : étapes, barème (390 pts), score, points encore possibles, départage, manches, favorites, trophées, duel Elo, étape effective.
+- `src/game-duel.js` — classement des duels (Elo, 1 500 au départ, 32 au plus par duel), bilan victoires / défaites et la ligne qui explique chaque rang.
+- `src/components/MissSheet.jsx` — fiche d'une Miss en panneau du bas (`useMissSheet()(id)`) : portrait, infos, « Pour toi », « Le groupe », ajout au Top 12 tant que les pronos sont ouverts. S'ouvre depuis le bandeau de l'accueil, Classement → Miss et le classement des Duels.
 - `src/store/game-store.jsx` — l'état : session, joueur, candidates, soirée (`mf_show`, en direct par Realtime), tableau du groupe (`mf_board()`, rafraîchi toutes les 20 s), mes choix. Chaque choix s'affiche tout de suite et s'enregistre en arrière-plan (le dernier gagne, nouvel essai au retour du réseau).
 - `src/store/backend.js` — accès Supabase ; `src/store/local.js` — même interface en mode démo (chargé seulement si `VITE_LOCAL=1`).
 - `src/screens/` — un fichier par écran : `Auth`, `Join`, `Home`, `Pronos`, `Live` (notes, revotes, fiche de notation), `Duel`, `Classement` (Joueurs, Soirée, Miss, Trophées), `Profile`, `Regie` (admins : lancer le show, publier les annonces, corriger, Miss sur scène, nom du groupe, heure de fermeture). Accès admin direct : bouton Régie sur l'accueil et dans le Live, crayon « Renommer le groupe » dans le Classement. Un seul groupe pour tous les joueurs (choix de Val).
@@ -47,7 +49,7 @@ Node.js 22.12 ou plus. Doc des librairies (React 18, Vite 8, vite-plugin-pwa 2, 
 
 ## Base de données (préfixe mf_)
 
-- `mf_candidates` (31 Miss, `id` = région sans accents), `mf_show` (une ligne : `stage` -1…3, `locks_at`, résultats `top12`/`top5`/`podium`, `on_stage` = Miss que la régie met « sur scène » pendant le live, vidé à chaque annonce, `group_name`), `mf_players` (qui joue ; `pseudo` seulement sans profil Star Ac), `mf_pronos` (`top12`, `top3`), `mf_live` (`top12` null = reprend le prono, `top5`, `podium`), `mf_notes` (couronnes 1–5 par critère), `mf_duels` (Elo).
+- `mf_candidates` (31 Miss, `id` = région sans accents), `mf_show` (une ligne : `stage` -1…3, `locks_at`, résultats `top12`/`top5`/`podium`, `on_stage` = Miss que la régie met « sur scène » pendant le live, vidé à chaque annonce, `group_name`), `mf_players` (qui joue ; `pseudo` seulement sans profil Star Ac), `mf_pronos` (`top12`, `top3`), `mf_live` (`top12` null = reprend le prono, `top5`, `podium`), `mf_notes` (couronnes 1–5 par critère), `mf_duels` (Elo : `ratings`, `counts`, et `wins` = victoires / défaites par Miss, comptées depuis le 29 novembre 2026).
 - Étapes : -1 avant le show, 0 défilés (pronos fermés), 1 Top 12 annoncé, 2 Top 5 annoncé, 3 couronnement. Les pronos ferment aussi seuls à `locks_at`.
 - Les triggers de `mf_private` refusent tout choix hors délai ou incohérent. `mf_board()` (security definer) renvoie le groupe en masquant ce qui pourrait servir à copier : pronos avant leur fermeture, chaque revote avant l'annonce qui le clôt, notes des autres (seulement des moyennes).
 - Les points ne sont pas stockés : `game.js` les calcule pour tout le monde à partir de `mf_board()` et des résultats de la régie.

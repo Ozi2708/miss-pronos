@@ -41,7 +41,7 @@ const cloud = {
       supabase.from('mf_pronos').select('top12, top3').eq('user_id', uid).maybeSingle(),
       supabase.from('mf_live').select('top12, top5, podium').eq('user_id', uid).maybeSingle(),
       supabase.from('mf_notes').select('candidate_id, scores').eq('user_id', uid),
-      supabase.from('mf_duels').select('n, ratings, counts').eq('user_id', uid).maybeSingle(),
+      supabase.from('mf_duels').select('n, ratings, counts, wins').eq('user_id', uid).maybeSingle(),
     ]);
     [p, l, n, d].forEach(must);
     return { prono: p.data, live: l.data, notes: Object.fromEntries((n.data || []).map((x) => [x.candidate_id, x.scores])), duels: d.data };
@@ -52,7 +52,7 @@ const cloud = {
     if (!Object.keys(scores).length) must(await supabase.from('mf_notes').delete().eq('candidate_id', id).eq('user_id', (await cloud.getSession()).user.id));
     else must(await supabase.from('mf_notes').upsert({ candidate_id: id, scores }, { onConflict: 'user_id,candidate_id' }));
   },
-  async saveDuels(d) { must(await supabase.from('mf_duels').upsert({ n: d.n, ratings: d.ratings, counts: d.counts }, { onConflict: 'user_id' })); },
+  async saveDuels(d) { must(await supabase.from('mf_duels').upsert({ n: d.n, ratings: d.ratings, counts: d.counts, wins: d.wins || {} }, { onConflict: 'user_id' })); },
   async updateShow(patch) { return must(await supabase.from('mf_show').update(patch).eq('id', true).select('stage, locks_at, top12, top5, podium, on_stage, group_name, updated_at').single()); },
 };
 

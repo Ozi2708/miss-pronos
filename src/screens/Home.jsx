@@ -3,6 +3,7 @@ import { useGame } from '../store/game-store.jsx';
 import { goTab, navigate } from '../lib/nav.js';
 import { Screen, Wordmark, Eyebrow, showDate, ordinal } from '../components/shared.jsx';
 import { MAX, STAGES, standings, isReady } from '../game.js';
+import { useMissSheet } from '../components/MissSheet.jsx';
 
 export function Home({ openIntro, openProfile }) {
   const g = useGame();
@@ -18,6 +19,7 @@ export function Home({ openIntro, openProfile }) {
       ? 'Tu es 1er sur ' + table.length + (table.length > 1 ? (me.gapDown ? ' · ' + me.gapDown + ' pts d’avance' : ' · ex aequo') : '')
       : 'Tu es ' + ordinal(me.rank) + ' sur ' + table.length + ' · ' + (table[0].total - me.total) + ' pts du 1er';
   const strip = g.candidates.slice(19).concat(g.candidates.slice(0, 19));
+  const openMiss = useMissSheet();
 
   return (
     <Screen label="Accueil">
@@ -46,7 +48,9 @@ export function Home({ openIntro, openProfile }) {
       </div>
 
       <div className="scroll" style={{ display: 'flex', gap: 10, padding: '18px 0 6px 20px', overflowX: 'auto' }} aria-label="Les 31 candidates">
-        {strip.map((m) => <MissPortrait key={m.id} miss={m} size="sm" status={stage >= 1 && !R.top12.includes(m.id) ? 'out' : undefined} />)}
+        {strip.map((m) => <button key={m.id} type="button" onClick={() => openMiss(m.id)} aria-label={'Fiche de ' + g.label(m.id)} className="mp-press" style={{ flexShrink: 0, padding: 0, border: 'none', background: 'none', borderRadius: 'var(--r-md)', cursor: 'pointer' }}>
+          <MissPortrait miss={m} size="sm" status={stage >= 1 && !R.top12.includes(m.id) ? 'out' : undefined} />
+        </button>)}
         <span style={{ flex: '0 0 10px' }} />
       </div>
 

@@ -83,3 +83,22 @@ test('duel : la gagnante prend des points Elo', () => {
   const r = eloUpdate({}, 'tahiti', 'corse');
   assert.ok(r.tahiti > 1500 && r.corse < 1500);
 });
+
+import { playDuel, duelRanking, duelWhy, emptyDuels } from './game-duel.js';
+
+test('duels : victoires, défaites et explication du rang', () => {
+  const cs = [{ id: 'alsace', number: 1 }, { id: 'corse', number: 8 }, { id: 'tahiti', number: 31 }];
+  let d = emptyDuels();
+  d = playDuel(d, 'tahiti', 'corse');
+  d = playDuel(d, 'tahiti', 'alsace');
+  d = playDuel(d, 'corse', 'alsace');
+  const rk = duelRanking(cs, d);
+  assert.deepEqual(rk.map((x) => x.id), ['tahiti', 'corse', 'alsace']);
+  assert.equal(rk[0].w, 2); assert.equal(rk[0].l, 0);
+  assert.match(duelWhy(rk[0]), /^2 victoires · 0 défaite · 1\s5\d\d pts$/);
+  assert.equal(d.n, 3);
+  // Duels joués avant le comptage des victoires : on montre le nombre de duels et les points.
+  const old = { n: 4, ratings: { corse: 1530 }, counts: { corse: 4 }, wins: {} };
+  assert.match(duelWhy(duelRanking(cs, old)[0]), /^4 duels · 1\s530 pts$/);
+  assert.match(duelWhy(duelRanking(cs, old)[2]), /^Pas encore vue en duel/);
+});

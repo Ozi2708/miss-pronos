@@ -3,6 +3,7 @@ import { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { FeedbackProvider } from './components/feedback.jsx';
 import { GameProvider, useGame } from './store/game-store.jsx';
+import { MissSheetProvider } from './components/MissSheet.jsx';
 import { goTab, useRoute } from './lib/nav.js';
 import { TabBar, IntroVideo, Button } from './ds/index.js';
 import { Wordmark } from './components/shared.jsx';
@@ -30,7 +31,9 @@ export default function App() {
   return (
     <FeedbackProvider>
       <GameProvider>
-        <Shell />
+        <MissSheetProvider>
+          <Shell />
+        </MissSheetProvider>
       </GameProvider>
     </FeedbackProvider>
   );

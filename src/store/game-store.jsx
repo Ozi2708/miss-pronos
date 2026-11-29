@@ -14,7 +14,7 @@ export const useGame = () => useContext(Ctx);
 
 const EMPTY_PRONO = { top12: [], top3: [null, null, null] };
 const EMPTY_LIVE = { top12: null, top5: [], podium: [null, null, null, null, null] };
-const EMPTY_DUELS = { n: 0, ratings: {}, counts: {} };
+const EMPTY_DUELS = { n: 0, ratings: {}, counts: {}, wins: {} };
 const isNetwork = (e) => /fetch|network|load failed/i.test(String(e?.message || e)) || navigator.onLine === false;
 const avgOf = (scores) => { const v = Object.values(scores || {}).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
 
@@ -24,7 +24,7 @@ function normalizeMine(m) {
     prono: m?.prono ? { top12: m.prono.top12 || [], top3: fix(m.prono.top3, 3) } : EMPTY_PRONO,
     live: m?.live ? { top12: m.live.top12 ?? null, top5: m.live.top5 || [], podium: fix(m.live.podium, 5) } : EMPTY_LIVE,
     notes: m?.notes || {},
-    duels: m?.duels || EMPTY_DUELS,
+    duels: m?.duels ? { ...EMPTY_DUELS, ...m.duels, wins: m.duels.wins || {} } : EMPTY_DUELS,
   };
 }
 

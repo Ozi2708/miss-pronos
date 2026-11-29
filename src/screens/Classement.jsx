@@ -10,7 +10,8 @@ import { goTab } from '../lib/nav.js';
 import { share, appUrl } from '../lib/share.js';
 import { useFeedback } from '../components/feedback.jsx';
 import { explain } from '../lib/errors.js';
-import { Screen, Eyebrow, ordinal, fr1, pts, showDate } from '../components/shared.jsx';
+import { Screen, Eyebrow, Tap, ordinal, fr1, pts, showDate } from '../components/shared.jsx';
+import { useMissSheet } from '../components/MissSheet.jsx';
 import { PHASES, ROUNDS, MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, BAREME, standings, tieNote, round, favorites, status, trophies, lines, isReady } from '../game.js';
 
 export function Classement() {
@@ -263,10 +264,11 @@ function ClMiss() {
   const { stage, players, R } = g;
   const [mode, setMode] = useState('fav');
   const [all, setAll] = useState(false);
+  const openMiss = useMissSheet();
   const pad = { padding: '0 var(--gutter)' };
   const chip = (v, label) => <button type="button" onClick={() => { setMode(v); setAll(false); }} aria-pressed={mode === v} className="mp-press" style={{ minHeight: 44, padding: '0 16px', borderRadius: 'var(--r-pill)', border: '1px solid ' + (mode === v ? 'var(--or-500)' : 'rgba(247,241,230,.14)'), background: mode === v ? 'rgba(201,165,90,.14)' : 'transparent', color: mode === v ? 'var(--or-300)' : 'var(--text-on-dark-2)', font: '700 13px/1 var(--font-ui)', cursor: 'pointer', transition: 'background var(--dur-base) ease, color var(--dur-base) ease, border-color var(--dur-base) ease, transform var(--dur-press) var(--ease-out)' }}>{label}</button>;
   const chips = <div style={{ display: 'flex', gap: 8 }}>{chip('fav', 'Favorites du groupe')}{chip('jury', 'Jury du groupe')}</div>;
-  const row = (id, i, main, sub, right, meta) => <div key={id} style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '8px 0', borderBottom: '1px solid var(--line-dark)' }}>
+  const row = (id, i, main, sub, right, meta) => <Tap key={id} onClick={() => openMiss(id)} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 0', borderBottom: '1px solid var(--line-dark)' }}>
     <span style={{ width: 20, textAlign: 'center', font: i < 3 ? '600 17px/1 var(--font-display)' : '500 12px/1 var(--font-mono)', color: i < 3 ? 'var(--or-400)' : 'var(--text-on-dark-3)' }}>{i + 1}</span>
     <ClFace id={id} />
     <div style={{ flex: 1, minWidth: 0 }}>
@@ -275,7 +277,7 @@ function ClMiss() {
       {meta}
     </div>
     {right}
-  </div>;
+  </Tap>;
 
   if (mode === 'fav') {
     if (stage < 0) return <div style={{ ...pad, display: 'flex', flexDirection: 'column', gap: 14 }}>{chips}
