@@ -147,8 +147,8 @@ function LivePick({ field, max, from, chosen }) {
         {byNotes.map((id) => <MissTile key={id} miss={g.byId[id]} width={80} note={g.myAvg(id)} selected={chosen.includes(id)} dim={chosen.length === max && !chosen.includes(id)} onClick={() => toggle(id)} />)}
       </div>
       <div className="dock">
-        {last?.warn ? <div className="mp-fade" style={{ textAlign: 'center', font: 'var(--text-caption)', color: 'var(--or-300)', marginBottom: 8 }}>{last.text}</div>
-          : <div style={{ marginBottom: 8 }}><SavedLine state={last ? g.saving['live:' + field] : null} text={last ? last.text + ' · ' + chosen.length + '/' + max : null} idle={'Chaque choix est enregistré tout de suite · ' + chosen.length + '/' + max} /></div>}
+        {last?.warn ? <div className="mp-fade" style={{ textAlign: 'center', font: 'var(--text-caption)', color: 'var(--or-300)' }}>{last.text}</div>
+          : <SavedLine state={last ? g.saving['live:' + field] : null} text={last ? last.text + ' · ' + chosen.length + '/' + max : null} idle={'Chaque choix est enregistré tout de suite · ' + chosen.length + '/' + max} />}
         <Button block variant="secondary" icon="check" onClick={() => back('/live')}>Terminé</Button>
       </div>
     </Screen>

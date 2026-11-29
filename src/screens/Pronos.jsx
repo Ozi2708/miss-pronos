@@ -70,7 +70,6 @@ export function Pronos() {
           {burst > 0 && full && <GoldBurst playKey={burst} count={20} spread={110} x="50%" y="34px" />}
           {last?.warn ? <div className="mp-fade" style={{ textAlign: 'center', font: 'var(--text-caption)', color: 'var(--or-300)' }}>{last.text}</div>
             : <SavedLine state={last ? saveState : null} text={last ? (full && burst ? 'Top 12 complet · ' : '') + last.text : null} idle={'Chaque choix est enregistré tout de suite · ' + top12.length + '/12'} />}
-          <div style={{ height: 8 }} />
           <Button block variant={full ? 'primary' : 'secondary'} iconRight="arrow-right" onClick={() => { setStep('mf'); setLast(null); }}>Étape 2 : mon Top 3</Button>
         </div>}
       </>}
