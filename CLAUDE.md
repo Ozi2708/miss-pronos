@@ -2,6 +2,7 @@
 
 Pronos et live de **Miss France 2027** (samedi 12 décembre 2026, 21h10, TF1, Arena Futuroscope) entre les joueurs du Grand Prono (Star Ac) de Val. Web app installable, pensée pour un **Google Pixel 11 Pro** (Chrome Android).
 
+- En ligne : https://miss-pronos.vercel.app — Vercel (projet `miss-pronos`, compte Hobby de Val) republie à chaque push sur `main` ; chaque branche a son aperçu.
 - Base : Supabase, projet **`starac`** (ref `yfhpmsraxlrbxeuzlxen`, eu-west-1), **partagé avec Le Grand Prono** (dépôt `Ozi2708/starac`).
 - Ce dépôt est **public** : jamais de clé secrète, d'e-mail ni de donnée de joueur.
 
@@ -50,4 +51,5 @@ Node.js 22.12 ou plus. Doc des librairies (React 18, Vite 8, vite-plugin-pwa 2, 
 - Étapes : -1 avant le show, 0 défilés (pronos fermés), 1 Top 12 annoncé, 2 Top 5 annoncé, 3 couronnement. Les pronos ferment aussi seuls à `locks_at`.
 - Les triggers de `mf_private` refusent tout choix hors délai ou incohérent. `mf_board()` (security definer) renvoie le groupe en masquant ce qui pourrait servir à copier : pronos avant leur fermeture, chaque revote avant l'annonce qui le clôt, notes des autres (seulement des moyennes).
 - Les points ne sont pas stockés : `game.js` les calcule pour tout le monde à partir de `mf_board()` et des résultats de la régie.
+- Auth (réglages du projet `starac`, partagés) : Site URL = Le Grand Prono, à ne pas changer ; URL de redirection ajoutées pour Miss Pronos : `https://miss-pronos.vercel.app/**` et `https://miss-pronos-*-demoulinvalentin27-9017s-projects.vercel.app/**` (aperçus). E-mails : modèles par défaut de Supabase (aucune mention de la Star Ac ; les personnaliser demande un SMTP et toucherait aussi la Star Ac).
 - Les migrations `mf_` s'appliquent par le MCP Supabase (comme la Star Ac). Ne lance jamais de requête qui modifie les données des joueurs sans l'accord de Val.
