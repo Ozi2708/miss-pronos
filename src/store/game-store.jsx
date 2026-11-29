@@ -1,0 +1,227 @@
+// L'état de l'app : session, joueur, candidates, soirée (régie), tableau du groupe et mes choix.
+// Chaque choix s'affiche tout de suite et part en arrière-plan (le dernier gagne) ; en cas d'échec, on le dit et
+// on revient à ce que la base a vraiment gardé. Sans réseau, on réessaie au retour du réseau.
+import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { backend, withPhoto } from './backend.js';
+import bundled from '../candidates.json';
+import { explain } from '../lib/errors.js';
+import { useFeedback } from '../components/feedback.jsx';
+import { effectiveStage, normPlayer, resultsOf } from '../game.js';
+import { missLabel } from '../ds/index.js';
+
+const Ctx = createContext(null);
+export const useGame = () => useContext(Ctx);
+
+const EMPTY_PRONO = { top12: [], top3: [null, null, null] };
+const EMPTY_LIVE = { top12: null, top5: [], podium: [null, null, null, null, null] };
+const EMPTY_DUELS = { n: 0, ratings: {}, counts: {} };
+const isNetwork = (e) => /fetch|network|load failed/i.test(String(e?.message || e)) || navigator.onLine === false;
+const avgOf = (scores) => { const v = Object.values(scores || {}).filter(Boolean); return v.length ? v.reduce((a, b) => a + b, 0) / v.length : null; };
+
+function normalizeMine(m) {
+  const fix = (a, n) => Array.from({ length: n }, (_, i) => (a && a[i]) || null);
+  return {
+    prono: m?.prono ? { top12: m.prono.top12 || [], top3: fix(m.prono.top3, 3) } : EMPTY_PRONO,
+    live: m?.live ? { top12: m.live.top12 ?? null, top5: m.live.top5 || [], podium: fix(m.live.podium, 5) } : EMPTY_LIVE,
+    notes: m?.notes || {},
+    duels: m?.duels || EMPTY_DUELS,
+  };
+}
+
+export function GameProvider({ children }) {
+  const { toast } = useFeedback();
+  const [session, setSession] = useState(undefined);
+  const [profile, setProfile] = useState(null);
+  const [player, setPlayer] = useState(undefined);
+  const [candidates, setCandidates] = useState(() => bundled.map(withPhoto));
+  const [show, setShow] = useState(null);
+  const [board, setBoard] = useState(null);
+  const [mine, setMine] = useState(null);
+  const [saving, setSaving] = useState({});
+  const [loadError, setLoadError] = useState(null);
+  const [clock, setClock] = useState(Date.now());
+  const uid = session?.user?.id;
+  const mineRef = useRef(null);
+  mineRef.current = mine;
+  const commit = useCallback((next) => { mineRef.current = next; setMine(next); }, []);
+
+  // ---------- Session ----------
+  useEffect(() => {
+    let alive = true;
+    backend.getSession().then((s) => alive && setSession(s || null)).catch(() => alive && setSession(null));
+    const off = backend.onAuth((s) => setSession(s || null));
+    return () => { alive = false; off(); };
+  }, []);
+
+  // ---------- Chargement ----------
+  const refreshBoard = useCallback(async () => {
+    try { setBoard(await backend.loadBoard()); } catch { /* le tableau se recharge au prochain passage */ }
+  }, []);
+  const reloadMine = useCallback(async () => {
+    if (!uid) return;
+    try { setMine(normalizeMine(await backend.loadMine(uid))); } catch { /* garde l'état affiché */ }
+  }, [uid]);
+
+  const load = useCallback(async () => {
+    if (!uid) return;
+    setLoadError(null);
+    try {
+      const [pr, pl, cs, sh] = await Promise.all([backend.loadProfile(uid), backend.loadPlayer(uid), backend.loadCandidates(), backend.loadShow()]);
+      setProfile(pr); setPlayer(pl); if (cs?.length) setCandidates(cs); setShow(sh);
+      if (pl) {
+        const [m, b] = await Promise.all([backend.loadMine(uid), backend.loadBoard()]);
+        setMine(normalizeMine(m)); setBoard(b);
+      }
+    } catch (e) {
+      setLoadError(explain(e));
+    }
+  }, [uid]);
+
+  useEffect(() => {
+    if (session === undefined) return;
+    if (!uid) { setProfile(null); setPlayer(undefined); setMine(null); setBoard(null); return; }
+    load();
+  }, [uid, session, load]);
+
+  // La régie publie : l'annonce arrive tout de suite, le tableau suit.
+  useEffect(() => {
+    if (!uid) return;
+    const off = backend.subscribeShow((row) => { setShow((s) => ({ ...s, ...row })); setTimeout(refreshBoard, 400); });
+    return off;
+  }, [uid, refreshBoard]);
+
+  // Le tableau du groupe se rafraîchit quand l'app revient au premier plan, et toutes les 20 s quand elle est visible.
+  useEffect(() => {
+    if (!uid || !player) return;
+    const onVisible = () => { if (document.visibilityState === 'visible') { refreshBoard(); backend.loadShow().then(setShow).catch(() => {}); } };
+    document.addEventListener('visibilitychange', onVisible);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') refreshBoard(); }, 20000);
+    return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(t); };
+  }, [uid, player, refreshBoard]);
+
+  // L'heure de fermeture des pronos fait basculer l'app sans attendre la régie.
+  useEffect(() => {
+    if (!show?.locks_at) return;
+    const ms = new Date(show.locks_at).getTime() - Date.now();
+    const t = setInterval(() => setClock(Date.now()), 30000);
+    const once = ms > 0 && ms < 2 ** 31 ? setTimeout(() => { setClock(Date.now()); refreshBoard(); }, ms + 500) : null;
+    return () => { clearInterval(t); if (once) clearTimeout(once); };
+  }, [show?.locks_at, refreshBoard]);
+
+  // ---------- Enregistrement en arrière-plan ----------
+  const timers = useRef({});
+  const jobs = useRef({});
+  const inflight = useRef({});
+  const retry = useRef(new Map());
+  const boardSoon = useRef(null);
+  const queue = useCallback((key, run, delay = 250) => {
+    jobs.current[key] = run;
+    retry.current.delete(key);
+    setSaving((s) => ({ ...s, [key]: 'saving' }));
+    clearTimeout(timers.current[key]);
+    timers.current[key] = setTimeout(async () => {
+      const job = jobs.current[key];
+      await inflight.current[key];
+      const p = job()
+        .then(() => {
+          if (jobs.current[key] !== job) return;
+          setSaving((s) => ({ ...s, [key]: 'saved' }));
+          clearTimeout(boardSoon.current);
+          boardSoon.current = setTimeout(refreshBoard, 1500);
+        })
+        .catch((e) => {
+          if (jobs.current[key] !== job) return;
+          setSaving((s) => ({ ...s, [key]: 'error' }));
+          toast(explain(e), 'error');
+          if (isNetwork(e)) retry.current.set(key, job);
+          else reloadMine();
+        });
+      inflight.current[key] = p.catch(() => {});
+    }, delay);
+  }, [toast, refreshBoard, reloadMine]);
+
+  useEffect(() => {
+    const onOnline = () => { const pending = [...retry.current.entries()]; retry.current.clear(); pending.forEach(([k, job]) => queue(k, job, 0)); };
+    window.addEventListener('online', onOnline);
+    return () => window.removeEventListener('online', onOnline);
+  }, [queue]);
+
+  // ---------- Actions ----------
+  const actions = useMemo(() => ({
+    async signInLink(email) { await backend.signInLink(email, window.location.origin + '/'); },
+    async signInPassword(email, password) { await backend.signInPassword(email, password); },
+    async signUp(email, password) { return backend.signUp(email, password, window.location.origin + '/'); },
+    async signOut() { await backend.signOut(); setSession(null); },
+    async join(pseudo) { const pl = await backend.join(pseudo); setPlayer(pl); await load(); },
+    async rename(pseudo) { await backend.rename(pseudo); setPlayer((p) => ({ ...p, pseudo })); },
+    async leave() { await backend.leave(uid); setPlayer(null); setMine(null); setBoard(null); },
+    setProno(update) {
+      const m = mineRef.current;
+      const prono = update(m.prono);
+      commit({ ...m, prono });
+      queue('prono', () => backend.saveProno(prono));
+    },
+    setLive(field, update) {
+      const m = mineRef.current;
+      const current = field === 'top12' ? (m.live.top12 ?? m.prono.top12) : m.live[field];
+      const value = typeof update === 'function' ? update(current) : update;
+      commit({ ...m, live: { ...m.live, [field]: value } });
+      queue('live:' + field, () => backend.saveLive({ [field]: value }));
+    },
+    setNote(id, scores) {
+      const m = mineRef.current;
+      const clean = Object.fromEntries(Object.entries(scores || {}).filter(([, v]) => v));
+      commit({ ...m, notes: { ...m.notes, [id]: clean } });
+      queue('note:' + id, () => backend.saveNote(id, clean), 400);
+    },
+    setDuels(update) {
+      const m = mineRef.current;
+      const duels = update(m.duels);
+      commit({ ...m, duels });
+      queue('duels', () => backend.saveDuels(duels), 800);
+    },
+    async updateShow(patch) {
+      const row = await backend.updateShow(patch);
+      setShow(row);
+      setTimeout(refreshBoard, 300);
+      return row;
+    },
+    refreshBoard,
+    retryLoad: load,
+  }), [queue, load, uid, refreshBoard, commit]);
+
+  // ---------- Vue dérivée ----------
+  const value = useMemo(() => {
+    const byId = Object.fromEntries(candidates.map((c) => [c.id, c]));
+    const label = (id) => missLabel(byId[id] || { region: id });
+    const stage = effectiveStage(show, clock);
+    const R = resultsOf(show);
+    const myName = profile?.pseudo || player?.pseudo || 'Toi';
+    let players = [];
+    if (mine) {
+      const liveTop12 = mine.live.top12 ?? mine.prono.top12;
+      const vals = Object.values(mine.notes).flatMap((s) => Object.values(s));
+      const me = {
+        id: uid, me: true, name: myName, avatar: profile?.avatar_url || null,
+        now: { top12: mine.prono.top12.length, top3: mine.prono.top3.filter(Boolean).length, live12: liveTop12.length, live5: mine.live.top5.length, podium: mine.live.podium.filter(Boolean).length },
+        prono: mine.prono, live: { top12: liveTop12, top5: mine.live.top5, podium: mine.live.podium },
+        juryAvg: vals.length ? vals.reduce((a, b) => a + b, 0) / vals.length : null,
+        rated: Object.values(mine.notes).filter((s) => Object.keys(s).length).length,
+      };
+      const others = (board?.players || []).filter((p) => !p.me && p.id !== uid);
+      players = [me, ...others].map(normPlayer);
+    }
+    const groupNote = (id) => board?.notes?.[id]?.avg ?? null;
+    const groupJurors = (id) => board?.notes?.[id]?.n ?? 0;
+    const myAvg = (id) => avgOf(mine?.notes?.[id]);
+    return {
+      session, uid, profile, player, candidates, byId, label, show, stage, R, board, mine, players, saving, loadError,
+      myName, isAdmin: profile?.role === 'admin', groupName: show?.group_name || 'Les Couronnes',
+      groupNote, groupJurors, myAvg, pronoOpen: stage < 0,
+      status: session === undefined ? 'loading' : !session ? 'out' : loadError && player === undefined ? 'error' : player === undefined || !show ? 'loading' : !player ? 'join' : !mine ? 'loading' : 'in',
+      ...actions,
+    };
+  }, [session, uid, profile, player, candidates, show, clock, board, mine, saving, loadError, actions]);
+
+  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+}

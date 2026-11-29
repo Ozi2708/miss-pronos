@@ -1,0 +1,31 @@
+:root{
+/* Bleu nuit — la salle plongée dans le noir, la scène */
+--nuit-950:#060A1C;--nuit-900:#0B1230;--nuit-800:#121B45;--nuit-700:#1C2860;--nuit-600:#2A3A80;--nuit-500:#3D50A0;--nuit-300:#8E9BD0;--nuit-100:#DDE2F3;
+/* Or — couronne, paillettes, gains */
+--or-700:#8C6A2A;--or-600:#A8843A;--or-500:#C9A55A;--or-400:#DCBF7E;--or-300:#E9D6A8;--or-100:#F6EDD6;
+/* Ivoire — écharpes, cartons d'invitation, papier */
+--ivoire-0:#FFFFFF;--ivoire-50:#FBF8F2;--ivoire-100:#F5EFE3;--ivoire-200:#EAE1CF;--ivoire-300:#D6CAB2;--ivoire-500:#9C907A;--ivoire-700:#5E5545;--ivoire-900:#2A251D;
+/* Rouge cocarde — direct, alertes */
+--rouge-600:#B01E33;--rouge-500:#D2283F;--rouge-100:#FBE3E6;
+/* Poudré — la mode (tons poudrés du tableau XVIIIe) */
+--poudre-700:#9E4C63;--poudre-500:#D98BA0;--poudre-400:#EBB3C2;--poudre-100:#FBE9EE;
+/* Accents de tableau — uniquement les repères des tableaux du show */
+--tableau-70s:#E8843F;--tableau-xviii:var(--poudre-400);--tableau-2000s:#C3CCDA;
+/* Sémantique */
+--success-500:#2E9E6A;--success-100:#DDF3E8;--warning-500:#E0A526;--danger-500:var(--rouge-500);
+
+/* Alias — surfaces */
+--bg-app:var(--nuit-900);--bg-deep:var(--nuit-950);
+--surface-1:var(--nuit-800);--surface-2:var(--nuit-700);
+--surface-paper:var(--ivoire-50);--surface-paper-2:var(--ivoire-100);
+--line-dark:rgba(201,165,90,.22);--line-dark-strong:rgba(201,165,90,.5);--line-paper:var(--ivoire-200);
+/* Alias — texte */
+--text-on-dark:#F7F1E6;--text-on-dark-2:#B9BEDA;--text-on-dark-3:#7C84AD;
+--text-on-paper:var(--nuit-900);--text-on-paper-2:var(--ivoire-700);--text-on-paper-3:var(--ivoire-500);
+--text-gold:var(--or-400);
+/* Alias — actions */
+--accent:var(--or-500);--accent-hover:var(--or-400);--accent-press:var(--or-600);--on-accent:var(--nuit-950);
+--live:var(--rouge-500);
+/* Verdicts de prono */
+--verdict-loin:var(--or-500);--verdict-peutetre:var(--poudre-400);--verdict-non:var(--ivoire-500);
+}

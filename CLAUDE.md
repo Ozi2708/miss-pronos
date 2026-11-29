@@ -1,0 +1,53 @@
+# Miss Pronos — consignes pour Claude
+
+Pronos et live de **Miss France 2027** (samedi 12 décembre 2026, 21h10, TF1, Arena Futuroscope) entre les joueurs du Grand Prono (Star Ac) de Val. Web app installable, pensée pour un **Google Pixel 11 Pro** (Chrome Android).
+
+- Base : Supabase, projet **`starac`** (ref `yfhpmsraxlrbxeuzlxen`, eu-west-1), **partagé avec Le Grand Prono** (dépôt `Ozi2708/starac`).
+- Ce dépôt est **public** : jamais de clé secrète, d'e-mail ni de donnée de joueur.
+
+## Règles du projet partagé (demandées par Val)
+
+1. **Ne modifier aucune table de la Star Ac** (`candidates`, `questions`, `user_predictions`, `notifications`, `leagues`, `profiles`…), ni ses fonctions ou politiques.
+2. Tout ce qui est propre à Miss France est préfixé **`mf_`** (tables publiques) ou vit dans le schéma **`mf_private`** (fonctions internes). RLS sur chaque table, migrations versionnées dans `supabase/migrations/`.
+3. Partagés, **en lecture seule** : les comptes (`auth.users`) et `profiles` (pseudo, avatar). Le statut admin est celui de la Star Ac : `public.is_admin()` (`profiles.role = 'admin'`).
+4. Aucune clé secrète côté client : seulement la clé *publishable*, protégée par la RLS.
+5. Les e-mails de connexion sont ceux du projet `starac` : ils ne doivent pas parler de la Star Ac.
+
+## Standards de Val (à appliquer sans qu'il le redemande)
+
+1. **V1 complète** : tout marche pour de vrai, aucun écran « bientôt disponible », aucune donnée factice dans l'app publiée (le groupe de démo n'existe qu'avec `VITE_LOCAL=1`).
+2. **Pixel d'abord** : portrait, zones tactiles d'au moins 48 px, rien qui dépend du survol, marges `env(safe-area-inset-*)` avec planchers (`--safe-top`, `--safe-bottom` dans `src/app.css`).
+3. **Retour Android** : le swipe depuis le bord et le bouton retour ramènent toujours à l'écran ou à l'état précédent, et ne ferment l'app que depuis l'accueil. Toute navigation passe par `src/lib/nav.js` (`navigate`, `back`, `reset`, `goTab`). Les panneaux du bas (`Sheet` du design system) et l'intro posent leur propre entrée d'historique ; `navigate` depuis un panneau ouvert le referme d'abord. Teste ce geste sur chaque écran touché.
+4. **Textes en français**, tutoiement, phrases courtes, chiffres à la française. Erreurs : messages qui disent quoi faire, centralisés dans `src/lib/errors.js` (codes renvoyés par la base : `PRONOS_CLOSED`, `VOTE_CLOSED`…).
+5. **Animations** : skills d'Emil Kowalski (`animate` pour construire, `review-animations` pour relire), `prefers-reduced-motion` respecté, 1 à 3 micro-interactions par écran.
+6. **Avant de dire « c'est fini »** : `npm test` et `npm run build` passent, aucune erreur console, parcours principal testé en émulation mobile (mode démo), geste retour testé, branche dédiée + preview Vercel, lien donné à Val. Pas de push direct sur `main` sans son accord.
+
+## Commandes
+
+```powershell
+npm install
+npm run dev                           # http://localhost:5173 — ÉCRIT DANS LA VRAIE BASE
+$env:VITE_LOCAL="1"; npm run dev      # mode démo : sans compte, groupe fictif et régie sur l'appareil
+npm test                              # node --test : barème, classement, trophées, étapes
+npm run build
+```
+
+Node.js 22.12 ou plus. Doc des librairies (React 18, Vite 8, vite-plugin-pwa 2, supabase-js 2) : utilise Context7.
+
+## Architecture
+
+- `src/App.jsx` — coquille : session, onglets (vrais chemins `/`, `/pronos`, `/live`, `/live/top12`, `/live/top5`, `/duel`, `/classement`, `/regie`), intro (première arrivée), profil.
+- `src/game.js` — le jeu, pur et testé : étapes, barème (390 pts), score, points encore possibles, départage, manches, favorites, trophées, duel Elo, étape effective.
+- `src/store/game-store.jsx` — l'état : session, joueur, candidates, soirée (`mf_show`, en direct par Realtime), tableau du groupe (`mf_board()`, rafraîchi toutes les 20 s), mes choix. Chaque choix s'affiche tout de suite et s'enregistre en arrière-plan (le dernier gagne, nouvel essai au retour du réseau).
+- `src/store/backend.js` — accès Supabase ; `src/store/local.js` — même interface en mode démo (chargé seulement si `VITE_LOCAL=1`).
+- `src/screens/` — un fichier par écran : `Auth`, `Join`, `Home`, `Pronos`, `Live` (notes, revotes, fiche de notation), `Duel`, `Classement` (Joueurs, Soirée, Miss, Trophées), `Profile`, `Regie` (admins).
+- `src/ds/` — copie du **Miss Pronos Design System** (composants en JSX, tokens). Les changements de design passent par le design system dans Claude, puis on recopie. Seule différence : `tokens/fonts.css` n'importe pas les icônes depuis un CDN (Phosphor est livré par npm).
+- `public/photos/<id>.jpg` — portraits officiels des 31 candidates ; `public/intro.mp4` — l'intro « Comment ça marche ? ».
+
+## Base de données (préfixe mf_)
+
+- `mf_candidates` (31 Miss, `id` = région sans accents), `mf_show` (une ligne : `stage` -1…3, `locks_at`, résultats `top12`/`top5`/`podium`, `group_name`), `mf_players` (qui joue ; `pseudo` seulement sans profil Star Ac), `mf_pronos` (`top12`, `top3`), `mf_live` (`top12` null = reprend le prono, `top5`, `podium`), `mf_notes` (couronnes 1–5 par critère), `mf_duels` (Elo).
+- Étapes : -1 avant le show, 0 défilés (pronos fermés), 1 Top 12 annoncé, 2 Top 5 annoncé, 3 couronnement. Les pronos ferment aussi seuls à `locks_at`.
+- Les triggers de `mf_private` refusent tout choix hors délai ou incohérent. `mf_board()` (security definer) renvoie le groupe en masquant ce qui pourrait servir à copier : pronos avant leur fermeture, chaque revote avant l'annonce qui le clôt, notes des autres (seulement des moyennes).
+- Les points ne sont pas stockés : `game.js` les calcule pour tout le monde à partir de `mf_board()` et des résultats de la régie.
+- Les migrations `mf_` s'appliquent par le MCP Supabase (comme la Star Ac). Ne lance jamais de requête qui modifie les données des joueurs sans l'accord de Val.

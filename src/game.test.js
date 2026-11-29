@@ -1,0 +1,85 @@
+import { test } from 'node:test';
+import assert from 'node:assert/strict';
+import { MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, normPlayer, standings, score, tieNote, round, trophies, status, effectiveStage, favorites, eloUpdate } from './game.js';
+
+const R = {
+  top12: ['tahiti', 'normandie', 'guadeloupe', 'martinique', 'provence', 'alsace', 'reunion', 'corse', 'iledefrance', 'nouvellecaledonie', 'bretagne', 'guyane'],
+  top5: ['tahiti', 'guadeloupe', 'provence', 'normandie', 'martinique'],
+  podium: ['guadeloupe', 'tahiti', 'provence', 'martinique', 'normandie'],
+};
+const label = (id) => 'Miss ' + id;
+
+const perfect = normPlayer({ id: 'a', name: 'Alice', prono: { top12: R.top12, top3: R.podium.slice(0, 3) }, live: { top12: R.top12, top5: R.top5, podium: R.podium } });
+const blank = normPlayer({ id: 'b', name: 'Bruno', prono: null, live: null });
+const half = normPlayer({ id: 'c', name: 'Chloé', me: true, prono: { top12: R.top12.slice(0, 6).concat(['picardie', 'lorraine', 'limousin', 'auvergne', 'corse', 'mayotte'].slice(0, 6)), top3: ['tahiti', 'guadeloupe', 'provence'] }, live: { top12: R.top12.slice(0, 10), top5: ['tahiti', 'guadeloupe', 'corse'], podium: ['tahiti', 'guadeloupe', 'provence', null, null] } });
+
+test('le barème fait 390 points, en trois annonces', () => {
+  assert.equal(PRONO_MAX, 210);
+  assert.equal(LIVE_MAX, 180);
+  assert.equal(MAX, 390);
+  assert.equal(AT_STAKE[1] + AT_STAKE[2] + AT_STAKE[3], MAX);
+});
+
+test('un joueur parfait marque tout, un joueur vide rien', () => {
+  assert.equal(score(perfect, 3, R).total, MAX);
+  assert.equal(score(blank, 3, R).total, 0);
+  assert.equal(score(perfect, -1, R).total, 0);
+  assert.equal(score(perfect, -1, R).left, MAX);
+});
+
+test('les points tombent à chaque annonce', () => {
+  assert.equal(score(perfect, 1, R).total, 180);
+  assert.equal(score(perfect, 2, R).total, 230);
+  assert.equal(score(perfect, 0, R).total, 0);
+});
+
+test('les choix masqués (null) comptent comme vides', () => {
+  const p = normPlayer({ id: 'x', name: 'X', prono: { top12: R.top12, top3: [null, null, null] }, live: { top12: null, top5: null, podium: null } });
+  assert.deepEqual(p.live.top5, []);
+  assert.equal(p.live.podium.length, 5);
+  assert.equal(score(p, 1, R).total, 120);
+});
+
+test('classement, rangs et égalités', () => {
+  const t = standings([blank, half, perfect], 3, R);
+  assert.deepEqual(t.map((x) => x.id), ['a', 'c', 'b']);
+  assert.deepEqual(t.map((x) => x.rank), [1, 2, 3]);
+  const twin = normPlayer({ ...perfect, id: 'd', name: 'Dora' });
+  const t2 = standings([perfect, twin], 3, R);
+  assert.equal(t2[0].rank, 1);
+  assert.equal(t2[1].rank, 1);
+  assert.equal(tieNote(t2[0], t2[1]), 'ex aequo');
+  assert.equal(t[1].move, 0);
+});
+
+test('hors course quand le retard dépasse les points possibles', () => {
+  const t = standings([perfect, blank], 2, R);
+  const b = t.find((x) => x.id === 'b');
+  assert.equal(b.inRace, false);
+});
+
+test('manches, trophées et statut des Miss', () => {
+  const players = [perfect, half, blank];
+  const r1 = round(players, 1, R, label);
+  assert.equal(r1.best[0].id, 'a');
+  const T = trophies(players, 3, R, label);
+  const oeil = T.find((x) => x.id === 'oeil');
+  assert.deepEqual(oeil.winnerIds, ['a']);
+  assert.deepEqual(oeil.winners, ['Alice']);
+  assert.equal(status('guadeloupe', 3, R).label, 'Miss France 2027');
+  assert.equal(status('picardie', 1, R).label, 'Éliminée');
+  assert.equal(status('tahiti', -1, R), null);
+  assert.ok(favorites(players, [{ id: 'tahiti' }, { id: 'picardie' }]).length >= 1);
+});
+
+test('l’heure de fermeture fait passer aux défilés', () => {
+  const show = { stage: -1, locks_at: '2026-12-12T21:10:00+01:00' };
+  assert.equal(effectiveStage(show, new Date('2026-12-12T21:09:59+01:00').getTime()), -1);
+  assert.equal(effectiveStage(show, new Date('2026-12-12T21:10:00+01:00').getTime()), 0);
+  assert.equal(effectiveStage({ ...show, stage: 2 }, 0), 2);
+});
+
+test('duel : la gagnante prend des points Elo', () => {
+  const r = eloUpdate({}, 'tahiti', 'corse');
+  assert.ok(r.tahiti > 1500 && r.corse < 1500);
+});

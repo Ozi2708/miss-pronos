@@ -1,0 +1,26 @@
+:root{
+--sh-paper:0 1px 0 rgba(255,255,255,.6) inset,0 10px 24px rgba(3,6,20,.35);
+--sh-card:0 0 0 1px var(--line-dark),0 12px 28px rgba(3,6,20,.4);
+--sh-lift:0 0 0 1px var(--line-dark-strong),0 18px 40px rgba(3,6,20,.55);
+--glow-gold:0 0 0 1px rgba(201,165,90,.6),0 0 24px rgba(201,165,90,.35);
+--glow-live:0 0 0 1px rgba(210,40,63,.7),0 0 18px rgba(210,40,63,.45);
+--focus-ring:0 0 0 3px var(--nuit-900),0 0 0 5px var(--or-400);
+--grad-gold:linear-gradient(135deg,#E9D6A8 0%,#C9A55A 45%,#A8843A 100%); /* @kind color */
+--grad-stage:radial-gradient(120% 70% at 50% -10%,rgba(61,80,160,.55) 0%,rgba(11,18,48,0) 60%),var(--nuit-900);
+--blur-bar:saturate(1.2) blur(14px); /* @kind other */
+--ease-out:cubic-bezier(.23,1,.32,1); /* @kind other */
+--ease-in-out:cubic-bezier(.77,0,.175,1); /* @kind other */
+--ease-drawer:cubic-bezier(.32,.72,0,1); /* @kind other */
+--ease-spring:cubic-bezier(.34,1.4,.5,1); /* @kind other */
+--dur-press:160ms; /* @kind other */
+--dur-fast:120ms; /* @kind other */
+--dur-base:200ms; /* @kind other */
+--dur-enter:320ms; /* @kind other */
+--dur-slow:420ms; /* @kind other */
+--dur-move:500ms; /* @kind other */
+--dur-sheet:480ms; /* @kind other */
+--ease-spring-pop:linear(0, 0.03, 0.106, 0.21, 0.326, 0.445, 0.56, 0.664, 0.755, 0.833, 0.896, 0.945, 0.983, 1.01, 1.028, 1.039, 1.045, 1.046, 1.044, 1.04, 1.036, 1.03, 1.025, 1.019, 1.015, 1.011, 1.007, 1.004, 1.002, 1.001, 0.999, 0.999, 0.998, 0.998, 0.998, 0.998, 1); /* @kind other */
+--dur-spring-pop:750ms; /* @kind other */
+--ease-spring-soft:linear(0, 0.022, 0.076, 0.15, 0.235, 0.323, 0.41, 0.493, 0.57, 0.639, 0.701, 0.755, 0.801, 0.84, 0.874, 0.901, 0.924, 0.942, 0.957, 0.969, 0.978, 0.985, 0.991, 0.995, 0.998, 1, 1.001, 1.002, 1.003, 1.003, 1.003, 1.003, 1.003, 1.002, 1.002, 1.002, 1); /* @kind other */
+--dur-spring-soft:640ms; /* @kind other */
+}

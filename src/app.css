@@ -1,0 +1,55 @@
+/* Mise en page de l'app, au-dessus des tokens et composants du design system. */
+html { background: var(--nuit-950); color-scheme: dark; height: 100%; }
+body { height: 100%; overflow: hidden; overscroll-behavior: none; }
+/* Sensation d'app : pas de carré bleu au toucher, pas de sélection au double-tap hors des champs. */
+body, button, a { -webkit-tap-highlight-color: transparent; }
+button, a, img { -webkit-user-select: none; user-select: none; -webkit-touch-callout: none; }
+input, textarea { -webkit-user-select: text; user-select: text; }
+button { font: inherit; }
+
+/* Android renvoie souvent 0 pour les zones de sécurité : on garde des planchers. */
+:root {
+  --safe-top: max(env(safe-area-inset-top), 12px);
+  --safe-bottom: max(env(safe-area-inset-bottom), 10px);
+  --tabs-space: calc(var(--tabbar-h) + var(--safe-bottom));
+}
+
+/* L'écran de l'app : un conteneur positionné (les panneaux du bas s'y ouvrent et repoussent la scène). */
+#root { position: fixed; inset: 0; overflow: hidden; }
+#root > [data-app-stage] { max-width: 520px; margin: 0 auto; }
+.screen { position: absolute; inset: 0; overflow-y: auto; overflow-x: hidden; padding-top: var(--safe-top); padding-bottom: calc(var(--tabs-space) + 24px); overscroll-behavior-y: contain; -webkit-overflow-scrolling: touch; }
+.screen.no-tabs { padding-bottom: calc(var(--safe-bottom) + 24px); }
+.scroll { scrollbar-width: none; }
+.scroll::-webkit-scrollbar { display: none; }
+.tabs { position: absolute; left: 0; right: 0; bottom: 0; z-index: 5; padding-bottom: var(--safe-bottom); background: rgba(6,10,28,.82); }
+.tabs > nav { border-top: none !important; }
+
+/* Bande collée en bas d'un écran (bouton principal, enregistrement). */
+.dock { position: sticky; bottom: 0; padding: 26px var(--gutter) 8px; background: linear-gradient(180deg, rgba(11,18,48,0), var(--nuit-900) 26px); z-index: 3; }
+.screen.no-tabs .dock { padding-bottom: calc(var(--safe-bottom) + 8px); }
+
+.pad { padding: 0 var(--gutter); }
+.stack { display: flex; flex-direction: column; gap: 14px; }
+.grid4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 12px 8px; }
+.muted { font: var(--text-small); color: var(--text-on-dark-2); text-wrap: pretty; }
+.faint { font: var(--text-caption); color: var(--text-on-dark-3); text-wrap: pretty; }
+.gold { color: var(--or-300); }
+.eyebrow { font: var(--text-eyebrow); letter-spacing: var(--ls-eyebrow); text-transform: uppercase; color: var(--text-gold); }
+.center { text-align: center; }
+
+/* Message bref (enregistrement, erreur) : il monte du bas, au-dessus des onglets ; transitions, donc interruptible. */
+.toasts { position: absolute; left: 0; right: 0; bottom: calc(var(--tabs-space) + 12px); z-index: 60; display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 0 16px; pointer-events: none; }
+.toast { max-width: 440px; padding: 12px 16px; border-radius: var(--r-md); background: var(--nuit-700); border: 1px solid var(--line-dark-strong); box-shadow: var(--sh-lift); font: var(--text-small); color: var(--text-on-dark); pointer-events: auto; opacity: 1; transform: translateY(0); transition: opacity 400ms ease, transform 400ms ease; }
+@starting-style { .toast { opacity: 0; transform: translateY(16px); } }
+.toast.leaving { opacity: 0; transform: translateY(16px); }
+.toast.error { border-color: rgba(210,40,63,.6); }
+@media (prefers-reduced-motion: reduce) { .toast { transition: opacity 200ms ease; } @starting-style { .toast { transform: none; } } .toast.leaving { transform: none; } }
+
+/* Chargement : pas de squelette qui clignote, juste un fondu. */
+.splash { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 16px; animation: mp-fade 300ms var(--ease-out) 200ms backwards; /* délai : rien ne clignote si le chargement est rapide */ }
+
+/* Liens d'action en ligne (ex. « Revoir l'intro »). */
+.linkbtn { background: none; border: none; color: var(--or-300); font: 700 14px/1 var(--font-ui); padding: 14px 4px; min-height: 48px; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+
+/* Le champ du design system montre déjà le focus sur son cadre : pas de second anneau sur l'input. */
+input:focus-visible { box-shadow: none; }

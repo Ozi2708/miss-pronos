@@ -1,0 +1,29 @@
+// Des erreurs qui disent quoi faire, en français.
+const CODES = {
+  AUTH_REQUIRED: 'Ta session a expiré. Reconnecte-toi.',
+  PRONOS_CLOSED: 'Les pronos sont fermés : la cérémonie a commencé. Rendez-vous dans le Live pour les revotes.',
+  VOTE_CLOSED: 'Ce vote est fermé : la régie vient de passer à l’étape suivante.',
+  TOP3_NOT_IN_TOP12: 'Ton Top 3 se choisit parmi ton Top 12.',
+  TOP5_NOT_IN_TOP12: 'Le Top 5 doit venir du Top 12 publié.',
+  PODIUM_NOT_TOP5: 'Le podium reprend les 5 finalistes, dans l’ordre.',
+  RESULT_MISSING: 'Il manque des Miss pour publier cette étape.',
+  INVALID_PICK: 'Ce choix n’est pas valable. Recharge l’app et recommence.',
+};
+
+export function explain(error) {
+  const raw = (error && (error.message || error.error_description || error.error || error.code)) || String(error || '');
+  const code = Object.keys(CODES).find((c) => raw.includes(c));
+  if (code) return CODES[code];
+  if (/invalid login credentials/i.test(raw)) return 'E-mail ou mot de passe incorrect. Tu peux aussi recevoir un lien de connexion.';
+  if (/email not confirmed/i.test(raw)) return 'Ton adresse n’est pas encore confirmée : ouvre le lien reçu par e-mail (regarde dans les indésirables).';
+  if (/already registered|already been registered/i.test(raw)) return 'Ce compte existe déjà : connecte-toi.';
+  if (/password should be|weak password|at least 6/i.test(raw)) return 'Choisis un mot de passe d’au moins 8 caractères.';
+  if (/rate limit|too many|security purposes/i.test(raw)) return 'Trop de demandes d’un coup. Réessaie dans une minute.';
+  if (/invalid email|unable to validate email/i.test(raw)) return 'Cette adresse e-mail est invalide.';
+  if (/jwt|invalid api key|refresh token/i.test(raw)) return 'Ta session a expiré. Reconnecte-toi.';
+  if (/failed to fetch|networkerror|load failed|network request failed/i.test(raw) || (typeof navigator !== 'undefined' && navigator.onLine === false)) {
+    return navigator.onLine === false ? 'Pas de réseau : rien n’a été enregistré. Ça repart dès que tu retrouves du réseau.' : 'Le serveur ne répond pas : rien n’a été enregistré. Réessaie dans un instant.';
+  }
+  if (/row-level security|permission denied/i.test(raw)) return 'Action refusée : reconnecte-toi.';
+  return 'Ça n’a pas marché. Réessaie dans un instant.';
+}

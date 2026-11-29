@@ -1,0 +1,55 @@
+*,*::before,*::after{box-sizing:border-box}
+body{margin:0;background:var(--bg-app);color:var(--text-on-dark);font:var(--text-body);-webkit-font-smoothing:antialiased}
+a{color:var(--or-400);text-decoration:underline;text-underline-offset:3px}a:hover{color:var(--or-300)}
+:focus-visible{outline:none;box-shadow:var(--focus-ring)}
+/* Motion — principes : ease-out franc pour ce qui entre ou répond au doigt, ease-in-out pour ce qui se déplace à l'écran,
+   uniquement transform / opacity / clip-path, jamais depuis scale(0). Réduction des animations : plus de déplacement, des fondus courts. */
+.mp-press{transition:transform var(--dur-press) var(--ease-out)}
+.mp-press:active:not(:disabled){transform:scale(.97)}
+.mp-press-soft{transition:transform var(--dur-press) var(--ease-out)}
+.mp-press-soft:active{transform:scale(.98)}
+@keyframes mp-fade{from{opacity:0}}
+@keyframes mp-rise{from{opacity:0;transform:translateY(8px)}}
+@keyframes mp-pop{from{opacity:0;transform:scale(.9)}}
+@keyframes mp-sheet{from{transform:translateY(100%)}}
+/* Moments rares (annonces, couronnement, palmarès, invitation complète) : ressorts Apple (durée .5 s, rebond .3 / .12) en linear(). */
+@keyframes mp-stamp{from{opacity:0;transform:scale(1.45) rotate(-16deg)}}
+@keyframes mp-crown{from{opacity:0;transform:translate(-50%,-90%) rotate(-28deg) scale(.9)}}
+@keyframes mp-coin{from{opacity:0;transform:perspective(420px) rotateY(-110deg) scale(.9)}}
+@keyframes mp-print{from{clip-path:inset(0 0 100% 0 round 12px);transform:translateY(-12px)}}
+@keyframes mp-wipe{from{clip-path:inset(0 100% 0 0)}}
+@keyframes mp-digit{from{opacity:0;transform:translateY(25%)}}
+@keyframes mp-flash{0%{opacity:0}25%{opacity:1}100%{opacity:0}}
+@keyframes mp-ping{from{transform:scale(1);opacity:.55}to{transform:scale(2.8);opacity:0}}
+@keyframes mp-sheen{from{transform:translateX(-130%) skewX(-18deg)}to{transform:translateX(330%) skewX(-18deg)}}
+.mp-stamp{animation:mp-stamp var(--dur-spring-pop) var(--ease-spring-pop) backwards}
+.mp-crown{animation:mp-crown var(--dur-spring-pop) var(--ease-spring-pop) backwards}
+.mp-coin{animation:mp-coin var(--dur-spring-pop) var(--ease-spring-pop) backwards}
+.mp-print{animation:mp-print 640ms var(--ease-out) backwards}
+.mp-wipe{animation:mp-wipe 700ms var(--ease-in-out) backwards}
+.mp-digit{animation:mp-digit 220ms var(--ease-out) backwards}
+.mp-pulse{position:relative}
+.mp-pulse::after{content:"";position:absolute;inset:0;border-radius:50%;background:currentColor;animation:mp-ping 1.8s var(--ease-out) infinite;pointer-events:none}
+/* Fond de l'app repoussé quand un panneau du bas s'ouvre (le panneau pose data-sheet sur son conteneur). */
+[data-sheet]{background:#03050F}
+[data-app-stage]{position:absolute;inset:0;background:var(--grad-stage);transform-origin:50% 0;transition:transform var(--dur-sheet) var(--ease-drawer),clip-path var(--dur-sheet) var(--ease-drawer);clip-path:inset(0 round 0)}
+[data-sheet="open"]>[data-app-stage]{transform:translateY(14px) scale(.93);clip-path:inset(0 round 30px)}
+[data-sheet="closing"]>[data-app-stage]{transition-duration:300ms}
+.mp-fade{animation:mp-fade var(--dur-base) var(--ease-out) backwards}
+.mp-rise{animation:mp-rise var(--dur-enter) var(--ease-out) backwards}
+.mp-pop{animation:mp-pop var(--dur-base) var(--ease-out) backwards}
+@media (prefers-reduced-motion:reduce){
+  .mp-press:active:not(:disabled),.mp-press-soft:active{transform:none}
+  @keyframes mp-rise{from{opacity:0}}
+  @keyframes mp-pop{from{opacity:0}}
+  @keyframes mp-sheet{from{opacity:0}}
+  @keyframes mp-stamp{from{opacity:0}}
+  @keyframes mp-crown{from{opacity:0}}
+  @keyframes mp-coin{from{opacity:0}}
+  @keyframes mp-print{from{opacity:0}}
+  @keyframes mp-wipe{from{opacity:0}}
+  @keyframes mp-digit{from{opacity:0}}
+  .mp-pulse::after{animation:none;opacity:0}
+  [data-sheet="open"]>[data-app-stage]{transform:none;clip-path:inset(0 round 0)}
+  html{scroll-behavior:auto}
+}
