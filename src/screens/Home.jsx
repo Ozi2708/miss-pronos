@@ -47,7 +47,11 @@ export function Home({ openIntro, openProfile }) {
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}><Button variant="secondary" size="sm" icon="play" onClick={openIntro}>Comment ça marche&nbsp;?</Button></div>
       </div>
 
-      <div className="scroll" style={{ display: 'flex', gap: 10, padding: '18px 0 6px 20px', overflowX: 'auto' }} aria-label="Les 31 candidates">
+      <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 8px 0 var(--gutter)' }}>
+        <Eyebrow>Les 31 candidates</Eyebrow>
+        <Button variant="ghost" size="sm" iconRight="arrow-right" onClick={() => goTab('/miss')} style={{ height: 48 }}>Tout voir</Button>
+      </div>
+      <div className="scroll" style={{ display: 'flex', gap: 10, padding: '4px 0 6px 20px', overflowX: 'auto' }} aria-label="Les 31 candidates">
         {strip.map((m) => <button key={m.id} type="button" onClick={() => openMiss(m.id)} aria-label={'Fiche de ' + g.label(m.id)} className="mp-press" style={{ flexShrink: 0, padding: 0, border: 'none', background: 'none', borderRadius: 'var(--r-md)', cursor: 'pointer' }}>
           <MissPortrait miss={m} size="sm" status={stage >= 1 && !R.top12.includes(m.id) ? 'out' : undefined} />
         </button>)}

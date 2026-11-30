@@ -1,7 +1,7 @@
 // Fiche d'une Miss, en panneau du bas : photos (portrait officiel et maillot), infos, portrait chinois,
 // et ce qu'elle représente pour toi et pour le groupe. S'ouvre de partout avec useMissSheet()(id).
 // Le panneau pose sa propre entrée d'historique : le geste retour le referme.
-import { createContext, useCallback, useContext, useState } from 'react';
+import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { Sheet, Badge, Button, Icon, missLabel } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
@@ -10,6 +10,7 @@ import { fr1, ordinal } from './shared.jsx';
 import { status, favorites, PODIUM_LABELS, TOP3_LABELS } from '../game.js';
 import { duelRanking, duelWhy } from '../game-duel.js';
 import { useFiches, maillotUrl, cultureLabel, frDate, metres } from '../lib/fiches.js';
+import { markSeen } from '../lib/seen.js';
 
 const Ctx = createContext(() => {});
 export const useMissSheet = () => useContext(Ctx);
@@ -94,6 +95,7 @@ function MissSheet({ id, onClose }) {
   const g = useGame();
   const { toast } = useFeedback();
   const fiches = useFiches();
+  useEffect(() => { markSeen(id); }, [id]);
   const m = g.byId[id];
   if (!m) return null;
   const f = fiches?.miss?.[id];
