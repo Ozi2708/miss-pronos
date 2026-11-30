@@ -40,6 +40,8 @@ export default defineConfig({
         globPatterns: ['**/*.{js,css,html,png,woff2}', 'icon.svg', 'photos/*.jpg', 'intro-poster.jpg'],
         runtimeCaching: [
           { urlPattern: /^https:\/\/fonts\.(googleapis|gstatic)\.com\/.*/, handler: 'CacheFirst', options: { cacheName: 'polices', expiration: { maxEntries: 30, maxAgeSeconds: 31536000 } } },
+          // Photos en maillot (fiches et duels) : gardées après la première vue, pas téléchargées d'office.
+          { urlPattern: /\/photos\/maillot\/.*\.jpg$/, handler: 'CacheFirst', options: { cacheName: 'maillots', expiration: { maxEntries: 70, maxAgeSeconds: 2592000 } } },
           { urlPattern: /\/storage\/v1\/object\/public\/avatars\/.*/, handler: 'StaleWhileRevalidate', options: { cacheName: 'avatars', expiration: { maxEntries: 60, maxAgeSeconds: 2592000 } } },
         ],
       },

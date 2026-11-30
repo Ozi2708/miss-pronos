@@ -1,6 +1,6 @@
 // Classement des duels : pur et testé. Elo (comme aux échecs) : chaque Miss part à 1 500 points ; à chaque duel,
 // la gagnante prend des points à la perdante, d'autant plus que la perdante était mieux classée (32 au plus).
-import { eloUpdate } from './game.js';
+import { eloUpdate, nextPair } from './game.js';
 
 export const ELO_START = 1500;
 
@@ -38,3 +38,20 @@ export function duelWhy(x) {
   if (x.seen) return plural(x.seen, 'duel') + ' · ' + points;
   return 'Pas encore vue en duel · ' + points;
 }
+
+// ---------- Tenue des duels ----------
+// Les deux Miss d'un duel sont toujours dans la même tenue : habillées (portrait officiel) ou en maillot.
+// Les deux tenues nourrissent le même classement.
+export const TENUES = [{ value: 'mix', label: 'Les deux' }, { value: 'ville', label: 'Habillées' }, { value: 'maillot', label: 'En maillot' }];
+
+/** Le duel suivant : les Miss les moins vues, une tenue commune, et en maillot la même photo (1 ou 2) pour les deux. */
+export function makeDuel(ids, counts, tenue, maillots = {}, random = Math.random) {
+  const [a, b] = nextPair(ids, counts || {}, random);
+  const look = tenue === 'mix' ? (random() < 0.5 ? 'ville' : 'maillot') : tenue === 'maillot' ? 'maillot' : 'ville';
+  const two = (id) => (maillots[id] || 1) >= 2;
+  const n = look === 'maillot' && two(a) && two(b) && random() < 0.5 ? 2 : 1;
+  return { a, b, look, n };
+}
+
+/** Les présences une fois ce duel joué (pareil quelle que soit la gagnante) : de quoi préparer le duel d'après. */
+export const countsAfter = (counts, p) => ({ ...counts, [p.a]: (counts?.[p.a] || 0) + 1, [p.b]: (counts?.[p.b] || 0) + 1 });

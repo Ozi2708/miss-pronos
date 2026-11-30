@@ -2,7 +2,7 @@
 // Joueurs (classement, points encore possibles, départage), Soirée (évolution des rangs, manche par manche),
 // Miss (favorites du groupe d'après les pronos, jury du groupe d'après les notes), Trophées (calculés, dévoilés au verdict).
 // Tout vient du barème commun (game.js) et des résultats publiés par la régie : rien n'est saisi à la main.
-import { useEffect, useRef, useState } from 'react';
+import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TopBar, IconButton, StageRail, SegmentedControl, Card, PlayerRow, Avatar, Button, Badge, Icon, BoardingPass, Trophy, AnimatedNumber, GoldBurst, Sheet, TextField, useFlip } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
@@ -12,6 +12,9 @@ import { useFeedback } from '../components/feedback.jsx';
 import { explain } from '../lib/errors.js';
 import { Screen, Eyebrow, Tap, ordinal, fr1, pts, showDate } from '../components/shared.jsx';
 import { useMissSheet } from '../components/MissSheet.jsx';
+import { useFiches, cultureLabel, frDate } from '../lib/fiches.js';
+
+const CultureQuiz = lazy(() => import('../components/CultureQuiz.jsx'));
 import { PHASES, ROUNDS, MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, BAREME, standings, tieNote, round, favorites, status, trophies, lines, isReady } from '../game.js';
 
 export function Classement() {
@@ -266,8 +269,8 @@ function ClMiss() {
   const [all, setAll] = useState(false);
   const openMiss = useMissSheet();
   const pad = { padding: '0 var(--gutter)' };
-  const chip = (v, label) => <button type="button" onClick={() => { setMode(v); setAll(false); }} aria-pressed={mode === v} className="mp-press" style={{ minHeight: 44, padding: '0 16px', borderRadius: 'var(--r-pill)', border: '1px solid ' + (mode === v ? 'var(--or-500)' : 'rgba(247,241,230,.14)'), background: mode === v ? 'rgba(201,165,90,.14)' : 'transparent', color: mode === v ? 'var(--or-300)' : 'var(--text-on-dark-2)', font: '700 13px/1 var(--font-ui)', cursor: 'pointer', transition: 'background var(--dur-base) ease, color var(--dur-base) ease, border-color var(--dur-base) ease, transform var(--dur-press) var(--ease-out)' }}>{label}</button>;
-  const chips = <div style={{ display: 'flex', gap: 8 }}>{chip('fav', 'Favorites du groupe')}{chip('jury', 'Jury du groupe')}</div>;
+  const chip = (v, label) => <button type="button" onClick={() => { setMode(v); setAll(false); }} aria-pressed={mode === v} className="mp-press" style={{ flexShrink: 0, minHeight: 48, padding: '0 16px', borderRadius: 'var(--r-pill)', border: '1px solid ' + (mode === v ? 'var(--or-500)' : 'rgba(247,241,230,.14)'), background: mode === v ? 'rgba(201,165,90,.14)' : 'transparent', color: mode === v ? 'var(--or-300)' : 'var(--text-on-dark-2)', font: '700 13px/1 var(--font-ui)', cursor: 'pointer', transition: 'background var(--dur-base) ease, color var(--dur-base) ease, border-color var(--dur-base) ease, transform var(--dur-press) var(--ease-out)' }}>{label}</button>;
+  const chips = <div className="scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', margin: '0 calc(-1 * var(--gutter))', padding: '0 var(--gutter)' }}>{chip('fav', 'Favorites')}{chip('jury', 'Jury du groupe')}{chip('culture', 'Culture G')}</div>;
   const row = (id, i, main, sub, right, meta) => <Tap key={id} onClick={() => openMiss(id)} style={{ display: 'flex', alignItems: 'center', gap: 12, minHeight: 56, padding: '8px 0', borderBottom: '1px solid var(--line-dark)' }}>
     <span style={{ width: 20, textAlign: 'center', font: i < 3 ? '600 17px/1 var(--font-display)' : '500 12px/1 var(--font-mono)', color: i < 3 ? 'var(--or-400)' : 'var(--text-on-dark-3)' }}>{i + 1}</span>
     <ClFace id={id} />
@@ -278,6 +281,8 @@ function ClMiss() {
     </div>
     {right}
   </Tap>;
+
+  if (mode === 'culture') return <ClCulture chips={chips} row={row} />;
 
   if (mode === 'fav') {
     if (stage < 0) return <div style={{ ...pad, display: 'flex', flexDirection: 'column', gap: 14 }}>{chips}
@@ -327,6 +332,30 @@ function ClMiss() {
         </div>))}
     </div>
     {jury.length > 10 && <Button variant="ghost" size="sm" icon={all ? 'caret-up' : 'caret-down'} onClick={() => setAll((a) => !a)}>{all ? 'Moins' : 'Voir les ' + jury.length + ' Miss notées'}</Button>}
+  </div>;
+}
+
+// ---------- Culture G : les notes publiées du test des Miss, et le test pour soi ----------
+function ClCulture({ chips, row }) {
+  const g = useGame();
+  const fiches = useFiches();
+  const [quiz, setQuiz] = useState(false);
+  const pad = { padding: '0 var(--gutter)' };
+  const t = fiches?.meta?.test;
+  const root = document.getElementById('root');
+  return <div style={{ ...pad, display: 'flex', flexDirection: 'column', gap: 14 }}>
+    {chips}
+    <div className="faint">{t ? 'Test passé le ' + frDate(t.date) + ' à ' + t.lieu + ' : actualité, histoire, français, anglais, logique… Note sur 20, bonus à part. Seules les 7 meilleures notes ont été publiées.' : 'Chargement du test…'}</div>
+    {t && <div>
+      {t.notes.map((n) => row(n.id, n.rang - 1, g.label(n.id), (g.byId[n.id]?.name || '') + ' · ' + cultureLabel(fiches.miss[n.id]?.cg).replace(/^[^·]+· /, ''),
+        <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, font: '700 14px/1 var(--font-ui)', color: 'var(--or-300)', fontVariantNumeric: 'tabular-nums' }}><Icon name="exam" size={14} />{String(n.note).replace('.', ',')}/20</span>))}
+    </div>}
+    <Card tone="glow" padding={18}>
+      <div style={{ font: '500 20px/1.2 var(--font-display)', marginBottom: 6 }}>Et toi, combien tu aurais eu&nbsp;?</div>
+      <div className="muted" style={{ marginBottom: 14 }}>10 questions tirées du vrai test des Miss. Réponds dans ta tête, retourne la carte, et compare ta note à la leur.</div>
+      <Button block icon="exam" onClick={() => setQuiz(true)} style={{ height: 48 }}>Faire le test</Button>
+    </Card>
+    {quiz && createPortal(<Suspense fallback={null}><CultureQuiz onClose={() => setQuiz(false)} top={t?.notes?.[0]} label={g.label} /></Suspense>, root)}
   </div>;
 }
 

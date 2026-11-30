@@ -1,0 +1,499 @@
+[
+{
+"id": "01",
+"theme": "Actualité",
+"bonus": false,
+"q": "Quel parti a pris la majorité à la Chambre des représentants américaine aux élections de mi-mandat 2026 ?",
+"a": "Parti démocrate"
+},
+{
+"id": "B01",
+"theme": "Actualité",
+"bonus": true,
+"q": "Quel jour est la fête nationale américaine ?",
+"a": "4 juillet"
+},
+{
+"id": "02",
+"theme": "Actualité",
+"bonus": false,
+"q": "Qu’est-ce qui empêche Emmanuel Macron de se représenter en 2027 ?",
+"a": "Deux mandats consécutifs au maximum"
+},
+{
+"id": "03",
+"theme": "Actualité",
+"bonus": false,
+"q": "Quel département a été touché par le grand incendie néo-aquitain de l’été 2026 ?",
+"a": "Gironde"
+},
+{
+"id": "04",
+"theme": "Actualité",
+"bonus": false,
+"q": "Comment s’appelle la mission spatiale de Sophie Adenot ?",
+"a": "Epsilon"
+},
+{
+"id": "05",
+"theme": "Actualité",
+"bonus": false,
+"q": "Que commémorait-on le 14 juillet 2026 ?",
+"a": "Dixième anniversaire de l’attentat de Nice"
+},
+{
+"id": "06",
+"theme": "Actualité",
+"bonus": false,
+"q": "Qui est le nouveau directeur de la Star Academy ?",
+"a": "Mosimann"
+},
+{
+"id": "07",
+"theme": "Actualité",
+"bonus": false,
+"q": "Qui a remporté le Ballon d’or féminin 2026 ?",
+"a": "Alexia Putellas"
+},
+{
+"id": "08",
+"theme": "Actualité",
+"bonus": false,
+"q": "Quels pays ont accueilli la Coupe du monde de football 2026 ?",
+"a": "États-Unis, Canada et Mexique"
+},
+{
+"id": "B02",
+"theme": "Actualité",
+"bonus": true,
+"q": "Quel pays a gagné la Coupe du monde 2026 ?",
+"a": "Espagne"
+},
+{
+"id": "09",
+"theme": "Actualité",
+"bonus": false,
+"q": "Quelle artiste a reçu quatre récompenses aux Victoires de la musique 2026 ?",
+"a": "Theodora"
+},
+{
+"id": "10",
+"theme": "Actualité",
+"bonus": false,
+"q": "Qui a battu le record de récompenses aux NRJ Music Awards fin 2026 ?",
+"a": "M. Pokora"
+},
+{
+"id": "11",
+"theme": "Actualité",
+"bonus": false,
+"q": "Quel magazine télé, partenaire du concours, a fêté ses 40 ans en 2026 ?",
+"a": "Télé-Loisirs"
+},
+{
+"id": "12",
+"theme": "Numérique",
+"bonus": false,
+"q": "Qu’est-ce que le Z Event ?",
+"a": "Marathon caritatif diffusé en ligne"
+},
+{
+"id": "13",
+"theme": "Numérique",
+"bonus": false,
+"q": "Quelle créatrice, adepte de la seconde main, a défilé pour Chanel ?",
+"a": "Rachel Ojuromi"
+},
+{
+"id": "14",
+"theme": "Numérique",
+"bonus": false,
+"q": "Quel âge minimum a-t-on débattu en 2026 pour accéder aux réseaux sociaux ?",
+"a": "15 ans"
+},
+{
+"id": "15",
+"theme": "Numérique",
+"bonus": false,
+"q": "Quel numéro appeler en France en cas de cyberharcèlement ?",
+"a": "3018"
+},
+{
+"id": "16",
+"theme": "Numérique",
+"bonus": false,
+"q": "Qu’est-ce qu’un deepfake ?",
+"a": "Contenu visuel ou sonore manipulé, notamment grâce à l’IA"
+},
+{
+"id": "B03",
+"theme": "Numérique",
+"bonus": true,
+"q": "Que signifie le sigle IA ?",
+"a": "Intelligence artificielle"
+},
+{
+"id": "17",
+"theme": "Arts",
+"bonus": false,
+"q": "Qui a créé Star Wars ?",
+"a": "George Lucas"
+},
+{
+"id": "18",
+"theme": "Arts",
+"bonus": false,
+"q": "Quel est le loisir de François Pignon dans Le Dîner de cons ?",
+"a": "Fabriquer des maquettes en allumettes"
+},
+{
+"id": "19",
+"theme": "Arts",
+"bonus": false,
+"q": "Qui joue Mercredi Addams dans la série Mercredi ?",
+"a": "Jenna Ortega"
+},
+{
+"id": "20",
+"theme": "Arts",
+"bonus": false,
+"q": "Quel acteur de Stranger Things chante sous le nom de Djo ?",
+"a": "Joe Keery"
+},
+{
+"id": "21",
+"theme": "Arts",
+"bonus": false,
+"q": "Qui a composé Les Quatre Saisons ?",
+"a": "Antonio Vivaldi"
+},
+{
+"id": "22",
+"theme": "Arts",
+"bonus": false,
+"q": "De quel pays vient Frida Kahlo ?",
+"a": "Mexique"
+},
+{
+"id": "B04",
+"theme": "Arts",
+"bonus": true,
+"q": "Quel était l’art principal de Frida Kahlo ?",
+"a": "Peinture"
+},
+{
+"id": "23",
+"theme": "Arts",
+"bonus": false,
+"q": "À quel mouvement artistique appartient Claude Monet ?",
+"a": "Impressionnisme"
+},
+{
+"id": "24",
+"theme": "Arts",
+"bonus": false,
+"q": "Pourquoi Jean Valjean a-t-il été condamné la première fois ?",
+"a": "Vol d’un pain pour nourrir des enfants"
+},
+{
+"id": "B05",
+"theme": "Arts",
+"bonus": true,
+"q": "Qui a écrit Les Misérables ?",
+"a": "Victor Hugo"
+},
+{
+"id": "25",
+"theme": "Mode",
+"bonus": false,
+"q": "Quelle pratique a favorisé le port du pantalon par les femmes à la fin du XIXe siècle ?",
+"a": "Vélo"
+},
+{
+"id": "26",
+"theme": "Mode",
+"bonus": false,
+"q": "À quoi servait au départ la petite poche des jeans Levi’s ?",
+"a": "Ranger une montre de poche"
+},
+{
+"id": "27",
+"theme": "Mode",
+"bonus": false,
+"q": "Quel couturier a lancé le smoking pour femme dans les années 1960 ?",
+"a": "Yves Saint Laurent"
+},
+{
+"id": "28",
+"theme": "Mode",
+"bonus": false,
+"q": "De quelle maison Matthieu Blazy dirige-t-il la création ?",
+"a": "Chanel"
+},
+{
+"id": "30",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "Quel roi régnait au moment de la Révolution française ?",
+"a": "Louis XVI"
+},
+{
+"id": "B06",
+"theme": "Histoire et citoyenneté",
+"bonus": true,
+"q": "Qui était l’épouse de Louis XVI ?",
+"a": "Marie-Antoinette"
+},
+{
+"id": "31",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "Qui a écrit la Déclaration des droits de la femme et de la citoyenne ?",
+"a": "Olympe de Gouges"
+},
+{
+"id": "32",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "Quel monument a été inauguré pour l’Exposition universelle de 1889 ?",
+"a": "Tour Eiffel"
+},
+{
+"id": "B07",
+"theme": "Histoire et citoyenneté",
+"bonus": true,
+"q": "Quel ingénieur a donné son nom à ce monument ?",
+"a": "Gustave Eiffel"
+},
+{
+"id": "33",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "D’où le général de Gaulle a-t-il lancé l’appel du 18 Juin ?",
+"a": "Londres"
+},
+{
+"id": "34",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "Selon l’article premier de la Constitution, la République est indivisible et… ?",
+"a": "Laïque, démocratique et sociale"
+},
+{
+"id": "36",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "Quelle guerre s’est terminée en 1918 ?",
+"a": "Première Guerre mondiale"
+},
+{
+"id": "B08",
+"theme": "Histoire et citoyenneté",
+"bonus": true,
+"q": "En quelle année a-t-elle commencé ?",
+"a": "1914"
+},
+{
+"id": "37",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "Qui travaille à l’hôtel de Matignon ?",
+"a": "Premier ministre"
+},
+{
+"id": "38",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "Qui assure l’intérim si le président de la République démissionne ?",
+"a": "Président du Sénat"
+},
+{
+"id": "39",
+"theme": "Histoire et citoyenneté",
+"bonus": false,
+"q": "Combien d’étoiles compte le drapeau de l’Union européenne ?",
+"a": "12"
+},
+{
+"id": "40",
+"theme": "France et régions",
+"bonus": false,
+"q": "Avec quel pays la France partage-t-elle sa plus longue frontière terrestre ?",
+"a": "Le Brésil, par la Guyane"
+},
+{
+"id": "41",
+"theme": "France et régions",
+"bonus": false,
+"q": "Dans combien des trois océans Atlantique, Indien et Pacifique la France a-t-elle des territoires ?",
+"a": "Les trois"
+},
+{
+"id": "42",
+"theme": "France et régions",
+"bonus": false,
+"q": "Quelle tradition gastronomique française est inscrite au patrimoine de l’Unesco ?",
+"a": "Repas gastronomique des Français"
+},
+{
+"id": "43",
+"theme": "France et régions",
+"bonus": false,
+"q": "Quelle danse traditionnelle est à l’honneur au Heiva i Tahiti ?",
+"a": "‘Ori Tahiti"
+},
+{
+"id": "B09",
+"theme": "France et régions",
+"bonus": true,
+"q": "Dans quel océan se trouve Tahiti ?",
+"a": "Pacifique"
+},
+{
+"id": "44",
+"theme": "Histoire des Miss",
+"bonus": false,
+"q": "Qui est la première Miss France élue en direct à la télévision ?",
+"a": "Nathalie Marquay"
+},
+{
+"id": "B10",
+"theme": "Histoire des Miss",
+"bonus": true,
+"q": "En quelle année Nathalie Marquay a-t-elle été élue ?",
+"a": "1987"
+},
+{
+"id": "45",
+"theme": "Histoire des Miss",
+"bonus": false,
+"q": "En quelle année Miss World a-t-elle été créée ?",
+"a": "1951, à Londres"
+},
+{
+"id": "46",
+"theme": "Histoire des Miss",
+"bonus": false,
+"q": "Quelles Miss France ont été couronnées au Futuroscope avant 2027 ?",
+"a": "Patricia Spehar, Rachel Legrain-Trapani et Angélique Angarni-Filopon"
+},
+{
+"id": "47",
+"theme": "Sciences et calcul",
+"bonus": false,
+"q": "Quel est le plus grand organe du corps humain ?",
+"a": "Peau"
+},
+{
+"id": "48",
+"theme": "Sciences et calcul",
+"bonus": false,
+"q": "Quels micro-organismes les antibiotiques combattent-ils ?",
+"a": "Bactéries"
+},
+{
+"id": "49",
+"theme": "Sciences et calcul",
+"bonus": false,
+"q": "Combien de cœurs a une pieuvre ?",
+"a": "3"
+},
+{
+"id": "50",
+"theme": "Sciences et calcul",
+"bonus": false,
+"q": "Le son peut-il se propager dans le vide ?",
+"a": "Non, c’est impossible dans le vide"
+},
+{
+"id": "51",
+"theme": "Sciences et calcul",
+"bonus": false,
+"q": "Pourquoi voit-on l’éclair avant d’entendre le tonnerre ?",
+"a": "La lumière se propage plus vite que le son"
+},
+{
+"id": "52",
+"theme": "Sciences et calcul",
+"bonus": false,
+"q": "Un prix de 120 € baisse d’un cinquième, puis augmente d’un quart. Combien coûte-t-il ?",
+"a": "120 €"
+},
+{
+"id": "53",
+"theme": "Français",
+"bonus": false,
+"q": "Comment écrit-on 2 800 en lettres ?",
+"a": "Deux mille huit cents"
+},
+{
+"id": "54",
+"theme": "Français",
+"bonus": false,
+"q": "Elle est « censée » ou « sensée » arriver à 18 h ?",
+"a": "Censée"
+},
+{
+"id": "55",
+"theme": "Français",
+"bonus": false,
+"q": "Faut-il dire « pallier un problème » ou « pallier à un problème » ?",
+"a": "« Pallier un problème », sans « à »"
+},
+{
+"id": "56",
+"theme": "Français",
+"bonus": false,
+"q": "Quelle expression veut dire « découvrir un secret » ?",
+"a": "Découvrir le pot aux roses"
+},
+{
+"id": "57",
+"theme": "Français",
+"bonus": false,
+"q": "Que veut dire « coquecigrue » ?",
+"a": "Idée extravagante ou absurdité"
+},
+{
+"id": "60",
+"theme": "Français",
+"bonus": false,
+"q": "Conjugue « résoudre » au présent avec « ils ».",
+"a": "Ils résolvent"
+},
+{
+"id": "L01",
+"theme": "Logique",
+"bonus": false,
+"q": "Un fermier a 17 moutons. Tous s’échappent sauf 9. Combien lui en reste-t-il ?",
+"a": "9"
+},
+{
+"id": "L02",
+"theme": "Logique",
+"bonus": false,
+"q": "Dans une course, tu dépasses la personne en 2e position. À quelle place es-tu ?",
+"a": "Deuxième"
+},
+{
+"id": "L03",
+"theme": "Logique",
+"bonus": false,
+"q": "Il y a deux pères, deux fils, un grand-père et un petit-fils. Combien de personnes au minimum ?",
+"a": "Trois : un grand-père, son fils et son petit-fils"
+},
+{
+"id": "L04",
+"theme": "Logique",
+"bonus": false,
+"q": "Chaque machine fabrique un objet en 5 minutes. Combien de temps faut-il à 100 machines pour en faire 100 ?",
+"a": "5 minutes"
+},
+{
+"id": "L05",
+"theme": "Logique",
+"bonus": false,
+"q": "Deux pièces font 30 centimes, et l’une n’est pas une pièce de 10 centimes. Lesquelles ?",
+"a": "10 et 20 centimes : c’est l’autre qui n’est pas une pièce de 10"
+}
+]

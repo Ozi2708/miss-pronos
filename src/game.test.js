@@ -102,3 +102,19 @@ test('duels : victoires, défaites et explication du rang', () => {
   assert.match(duelWhy(duelRanking(cs, old)[0]), /^4 duels · 1\s530 pts$/);
   assert.match(duelWhy(duelRanking(cs, old)[2]), /^Pas encore vue en duel/);
 });
+
+import { makeDuel, countsAfter } from './game-duel.js';
+
+test('duels : même tenue pour les deux Miss, photo commune en maillot', () => {
+  const ids = ['alsace', 'corse', 'tahiti', 'picardie'];
+  const maillots = { alsace: 2, corse: 2, tahiti: 1, picardie: 2 };
+  for (let k = 0; k < 200; k++) {
+    const d = makeDuel(ids, {}, 'mix', maillots);
+    assert.ok(d.a !== d.b && ['ville', 'maillot'].includes(d.look));
+    if (d.look === 'ville') assert.equal(d.n, 1);
+    if (d.a === 'tahiti' || d.b === 'tahiti') assert.equal(d.n, 1);
+    assert.equal(makeDuel(ids, {}, 'maillot', maillots).look, 'maillot');
+    assert.equal(makeDuel(ids, {}, 'ville', maillots).look, 'ville');
+  }
+  assert.deepEqual(countsAfter({ alsace: 2 }, { a: 'alsace', b: 'corse' }), { alsace: 3, corse: 1 });
+});

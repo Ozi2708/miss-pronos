@@ -1,15 +1,18 @@
 // Duel de Miss : hors concours, pour aider à choisir. Chaque duel affine un classement Elo, enregistré sur le compte.
-import { useState } from 'react';
+// Duels habillées contre habillées ou maillot contre maillot : tout nourrit le même classement.
+import { useEffect, useMemo, useState } from 'react';
 import { TopBar, DuelArena, ProgressBar, Button, SegmentedControl, MissPortrait, Card, Icon } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
 import { goTab } from '../lib/nav.js';
 import { Screen, Tap } from '../components/shared.jsx';
-import { nextPair } from '../game.js';
-import { playDuel, duelRanking, duelWhy, emptyDuels } from '../game-duel.js';
+import { playDuel, duelRanking, duelWhy, emptyDuels, makeDuel, countsAfter, TENUES } from '../game-duel.js';
+import { useFiches, maillotUrl } from '../lib/fiches.js';
 import { useFeedback } from '../components/feedback.jsx';
 import { useMissSheet } from '../components/MissSheet.jsx';
 
 const GOAL = 30;
+const TENUE_KEY = 'mp-duel-tenue';
+const readTenue = () => { try { return localStorage.getItem(TENUE_KEY) || 'mix'; } catch { return 'mix'; } };
 
 export function Duel() {
   const g = useGame();
@@ -17,19 +20,40 @@ export function Duel() {
   const ids = g.candidates.map((m) => m.id);
   const duels = g.mine.duels;
   const [view, setView] = useState('duel');
-  const [pair, setPair] = useState(() => nextPair(ids, duels.counts || {}));
+  const fiches = useFiches();
+  const maillots = useMemo(() => Object.fromEntries(Object.entries(fiches?.miss || {}).map(([k, v]) => [k, v.maillots])), [fiches]);
+  const [tenue, setTenueState] = useState(readTenue);
+  const make = (counts, t = tenue) => makeDuel(ids, counts, t, maillots);
+  const [pair, setPair] = useState(() => make(duels.counts));
+  const [next, setNext] = useState(null); // le duel d'après, préparé d'avance pour que ses photos soient déjà là
   const [all, setAll] = useState(false);
   const [last, setLast] = useState(null); // le dernier duel de la séance, pour montrer le calcul sur un vrai exemple
   const openMiss = useMissSheet();
   const ranking = duelRanking(g.candidates, duels);
 
+  // Le duel d'après dépend seulement des présences, qui augmentent pareil quelle que soit la gagnante.
+  useEffect(() => { setNext(makeDuel(ids, countsAfter(duels.counts, pair), tenue, maillots)); }, [pair, tenue, maillots]); // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!next || next.look !== 'maillot') return;
+    [next.a, next.b].forEach((id) => { const im = new Image(); im.src = maillotUrl(id, next.n); });
+  }, [next]);
+  const photoOf = (id, p) => ({ ...g.byId[id], photo: p.look === 'maillot' ? maillotUrl(id, p.n) : g.byId[id]?.photo });
+  const left = useMemo(() => photoOf(pair.a, pair), [pair, g.byId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const right = useMemo(() => photoOf(pair.b, pair), [pair, g.byId]); // eslint-disable-line react-hooks/exhaustive-deps
+  const advance = (counts) => setPair(next && next.look === (tenue === 'mix' ? next.look : tenue) ? next : make(counts));
+  const setTenue = (v) => {
+    try { localStorage.setItem(TENUE_KEY, v); } catch { /* rien */ }
+    setTenueState(v);
+    setPair(make(duels.counts, v));
+  };
+
   const onPick = (w, l) => {
     g.setDuels((d) => {
-      const next = playDuel(d, w.id, l.id);
-      setPair(nextPair(ids, next.counts));
-      setLast({ w: w.id, l: l.id, gain: Math.round(next.ratings[w.id] - (d.ratings?.[w.id] ?? 1500)) });
-      return next;
+      const after = playDuel(d, w.id, l.id);
+      setLast({ w: w.id, l: l.id, gain: Math.round(after.ratings[w.id] - (d.ratings?.[w.id] ?? 1500)) });
+      return after;
     });
+    advance(countsAfter(duels.counts, pair));
   };
   // Repartir de zéro : les duels et le classement qu'ils construisent. Les pronos ne bougent pas.
   const resetDuels = async () => {
@@ -37,7 +61,7 @@ export function Duel() {
     if (!ok) return;
     g.setDuels(() => emptyDuels());
     setLast(null);
-    setPair(nextPair(ids, {}));
+    setPair(make({}));
     setView('duel');
     toast('Duels remis à zéro');
   };
@@ -55,10 +79,14 @@ export function Duel() {
       <TopBar eyebrow="Hors concours · pour t’aider" title="Duel de Miss" />
       <div className="pad" style={{ paddingTop: 4, paddingBottom: 18 }}><SegmentedControl value={view} onChange={setView} options={[{ value: 'duel', label: 'Duel' }, { value: 'rank', label: 'Mon classement' }]} /></div>
       {view === 'duel' ? <div className="pad" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
-        <div style={{ font: '500 24px/1.15 var(--font-display)', textAlign: 'center' }}>Laquelle préfères-tu&nbsp;?</div>
-        <DuelArena left={g.byId[pair[0]]} right={g.byId[pair[1]]} onPick={onPick} round={duels.n + 1} width={350} />
+        <div style={{ width: '100%' }}><SegmentedControl value={tenue} onChange={setTenue} options={TENUES} /></div>
+        <div style={{ textAlign: 'center' }}>
+          <div style={{ font: '500 24px/1.15 var(--font-display)' }}>Laquelle préfères-tu&nbsp;?</div>
+          <div key={pair.look} className="mp-fade" style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, font: '600 13px/1 var(--font-ui)', color: 'var(--text-on-dark-2)' }}><Icon name={pair.look === 'maillot' ? 'sun-horizon' : 'dress'} size={15} />{pair.look === 'maillot' ? 'En maillot' : 'Portrait officiel'}</div>
+        </div>
+        <DuelArena left={left} right={right} onPick={onPick} round={duels.n + 1} width={350} />
         <div style={{ width: '100%' }}><ProgressBar value={Math.min(duels.n, GOAL)} max={GOAL} label="Fiabilité de ton classement" valueLabel={duels.n + ' duel' + (duels.n > 1 ? 's' : '')} tone="poudre" /></div>
-        <Button variant="ghost" size="sm" icon="arrows-clockwise" onClick={() => setPair(nextPair(ids, duels.counts || {}))}>Passer ce duel</Button>
+        <Button variant="ghost" size="sm" icon="arrows-clockwise" onClick={() => advance(duels.counts)}>Passer ce duel</Button>
         {duels.n > 0 && <Button variant="ghost" size="sm" icon="arrow-counter-clockwise" onClick={resetDuels}>Recommencer mes duels</Button>}
       </div> : <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
         {duels.n === 0 && <div className="muted" style={{ marginBottom: 6 }}>Fais quelques duels : ton classement se construit au fil de tes choix.</div>}
@@ -98,6 +126,7 @@ function DuelHow({ last, label }) {
       <div className="muted" style={{ display: 'flex', flexDirection: 'column', gap: 6, textWrap: 'pretty' }}>
         <div>Chaque Miss part à 1&nbsp;500&nbsp;points. À chaque duel, celle que tu choisis prend des points à l’autre, jusqu’à 32.</div>
         <div>Battre une Miss bien classée rapporte beaucoup, battre une Miss en bas du classement presque rien : c’est la méthode Elo, celle des échecs.</div>
+        <div>Habillées ou en maillot : tous tes duels comptent pour le même classement.</div>
         <div>Les Miss sont rangées par points. À égalité, par numéro.</div>
       </div>
       {last && <div style={{ marginTop: 10, paddingTop: 10, borderTop: '1px solid var(--line-dark)', font: '500 13px/1.4 var(--font-ui)', color: 'var(--or-300)', textWrap: 'pretty' }}>
