@@ -1,12 +1,14 @@
 // Duel de Miss : hors concours, pour aider à choisir. Chaque duel affine un classement Elo, enregistré sur le compte.
 // Duels habillées contre habillées ou maillot contre maillot : tout nourrit le même classement.
 import { useEffect, useMemo, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { TopBar, DuelArena, ProgressBar, Button, SegmentedControl, MissPortrait, Card, Icon } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
 import { goTab } from '../lib/nav.js';
 import { Screen, Tap } from '../components/shared.jsx';
 import { playDuel, duelRanking, duelWhy, emptyDuels, makeDuel, countsAfter, TENUES } from '../game-duel.js';
 import { useFiches, maillotUrl } from '../lib/fiches.js';
+import { DuelZoom } from '../components/DuelZoom.jsx';
 import { useFeedback } from '../components/feedback.jsx';
 import { useMissSheet } from '../components/MissSheet.jsx';
 
@@ -27,6 +29,10 @@ export function Duel() {
   const [pair, setPair] = useState(() => make(duels.counts));
   const [next, setNext] = useState(null); // le duel d'après, préparé d'avance pour que ses photos soient déjà là
   const [all, setAll] = useState(false);
+  const [zoom, setZoom] = useState(null); // côté agrandi ('left' ou 'right'), ou null
+  const [vw, setVw] = useState(() => window.innerWidth);
+  useEffect(() => { const r = () => setVw(window.innerWidth); window.addEventListener('resize', r); return () => window.removeEventListener('resize', r); }, []);
+  const arenaW = Math.min(vw - 24, 560); // photos aussi grandes que l'écran le permet
   const [last, setLast] = useState(null); // le dernier duel de la séance, pour montrer le calcul sur un vrai exemple
   const openMiss = useMissSheet();
   const ranking = duelRanking(g.candidates, duels);
@@ -78,13 +84,15 @@ export function Duel() {
     <Screen label="Duel de Miss">
       <TopBar eyebrow="Hors concours · pour t’aider" title="Duel de Miss" />
       <div className="pad" style={{ paddingTop: 4, paddingBottom: 18 }}><SegmentedControl value={view} onChange={setView} options={[{ value: 'duel', label: 'Duel' }, { value: 'rank', label: 'Mon classement' }]} /></div>
-      {view === 'duel' ? <div className="pad" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 18 }}>
+      {view === 'duel' ? <div className="pad" style={{ display: 'flex', flexDirection: 'column', alignItems: 'center', gap: 14 }}>
         <div style={{ width: '100%' }}><SegmentedControl value={tenue} onChange={setTenue} options={TENUES} /></div>
         <div style={{ textAlign: 'center' }}>
           <div style={{ font: '500 24px/1.15 var(--font-display)' }}>Laquelle préfères-tu&nbsp;?</div>
           <div key={pair.look} className="mp-fade" style={{ marginTop: 6, display: 'inline-flex', alignItems: 'center', gap: 6, font: '600 13px/1 var(--font-ui)', color: 'var(--text-on-dark-2)' }}><Icon name={pair.look === 'maillot' ? 'sun-horizon' : 'dress'} size={15} />{pair.look === 'maillot' ? 'En maillot' : 'Portrait officiel'}</div>
         </div>
-        <DuelArena left={left} right={right} onPick={onPick} round={duels.n + 1} width={350} />
+        <div style={{ margin: '0 calc(12px - var(--gutter))' }}>
+          <DuelArena left={left} right={right} onPick={onPick} round={duels.n + 1} width={arenaW} gap={10} aspect="5 / 8" showNames onZoom={setZoom} />
+        </div>
         <div style={{ width: '100%' }}><ProgressBar value={Math.min(duels.n, GOAL)} max={GOAL} label="Fiabilité de ton classement" valueLabel={duels.n + ' duel' + (duels.n > 1 ? 's' : '')} tone="poudre" /></div>
         <Button variant="ghost" size="sm" icon="arrows-clockwise" onClick={() => advance(duels.counts)}>Passer ce duel</Button>
         {duels.n > 0 && <Button variant="ghost" size="sm" icon="arrow-counter-clockwise" onClick={resetDuels}>Recommencer mes duels</Button>}
@@ -111,6 +119,10 @@ export function Duel() {
           {duels.n > 0 && <div style={{ display: 'flex', justifyContent: 'center', marginTop: 10 }}><Button variant="ghost" size="sm" icon="arrow-counter-clockwise" onClick={resetDuels}>Recommencer mes duels</Button></div>}
         </div>
       </div>}
+      {zoom && createPortal(<DuelZoom key={pair.a + pair.b} left={left} right={right} side={zoom} onClose={(side) => {
+        setZoom(null);
+        if (side) onPick(side === 'left' ? left : right, side === 'left' ? right : left);
+      }} />, document.getElementById('root'))}
     </Screen>
   );
 }

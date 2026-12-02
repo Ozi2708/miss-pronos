@@ -4,14 +4,14 @@ import { Icon } from "../core/Icon.jsx";
 // « Miss Région » sans coupure entre « Miss » et la région, ni avant « & ».
 export function missLabel(miss) { return "Miss\u00a0" + String((miss && miss.region) || "").replace(" & ", "\u00a0& "); }
 const W = { sm: 96, md: 160, lg: 260 };
-export function MissPortrait({ miss, size = "md", width, showSash, showName = false, showNumber = false, rank, status, selected, onClick }) {
+export function MissPortrait({ miss, size = "md", width, aspect = "3 / 4", showSash, showName = false, showNumber = false, rank, status, selected, onClick }) {
   const w = width || W[size] || 160;
   const out = status === "out";
   // La photo officielle montre déjà l'écharpe : la bande « Miss Région » ne sert qu'au portrait sans photo.
   const sash = showSash != null ? showSash : !miss.photo;
   const initials = (miss.region || "").split(/[\s-]+/).filter(Boolean).slice(0, 2).map(s => s[0]).join("");
   return (
-    <div onClick={onClick} style={{ position: "relative", width: w, aspectRatio: "3 / 4", borderRadius: w < 120 ? "var(--r-md)" : "var(--r-lg)", overflow: "hidden", flexShrink: 0, cursor: onClick ? "pointer" : undefined,
+    <div onClick={onClick} style={{ position: "relative", width: w, aspectRatio: aspect, borderRadius: w < 120 ? "var(--r-md)" : "var(--r-lg)", overflow: "hidden", flexShrink: 0, cursor: onClick ? "pointer" : undefined,
       background: "radial-gradient(90% 60% at 50% 30%,var(--nuit-600),var(--nuit-800) 70%)", boxShadow: selected ? "var(--glow-gold)" : "0 0 0 1px var(--line-dark)", filter: out ? "grayscale(1) brightness(.6)" : "none", transition: "box-shadow var(--dur-base), transform var(--dur-base) var(--ease-out)", transform: selected ? "translateY(-3px)" : "none" }}>
       {miss.photo
         ? <img src={miss.photo} alt={missLabel(miss)} style={{ position: "absolute", inset: 0, width: "100%", height: "100%", objectFit: "cover", objectPosition: "50% 20%" }} />
