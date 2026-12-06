@@ -2,7 +2,7 @@
 const CODES = {
   AUTH_REQUIRED: 'Ta session a expiré. Reconnecte-toi.',
   PRONOS_CLOSED: 'Les pronos sont fermés : la cérémonie a commencé. Rendez-vous dans le Live pour les revotes.',
-  VOTE_CLOSED: 'Ce vote est fermé : la régie vient de passer à l’étape suivante.',
+  VOTE_CLOSED: 'Ce vote est fermé : l’annonce a commencé. Ton dernier choix enregistré compte.',
   TOP3_NOT_IN_TOP12: 'Ton Top 3 se choisit parmi ton Top 12.',
   TOP5_NOT_IN_TOP12: 'Le Top 5 doit venir du Top 12 publié.',
   PODIUM_NOT_TOP5: 'Le podium reprend les 5 finalistes, dans l’ordre.',

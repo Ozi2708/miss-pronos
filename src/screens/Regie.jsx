@@ -1,7 +1,8 @@
 // Régie de la soirée (admins du Grand Prono) : lancer le show, publier le Top 12, le Top 5 puis le podium.
 // Chaque publication arrive tout de suite sur les téléphones et ferme le vote correspondant. La base vérifie la cohérence.
+// Au début de chaque annonce, « Fermer les votes » verrouille le revote en cours le temps de saisir les résultats.
 import { useState } from 'react';
-import { TopBar, Button, Card, StageRail, MissTile, RankSlot, MissPortrait, TextField, Icon } from '../ds/index.js';
+import { TopBar, Button, Card, StageRail, MissTile, RankSlot, MissPortrait, TextField, Icon, Badge } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
 import { back } from '../lib/nav.js';
 import { useFeedback } from '../components/feedback.jsx';
@@ -24,6 +25,8 @@ export function Regie() {
   const [name, setName] = useState(show.group_name);
   const [locks, setLocks] = useState(toLocalInput(show.locks_at));
   const when = showDate(show.locks_at);
+  const live = stage >= 0 && stage < 3;
+  const closed = g.votesClosed;
 
   const publish = async (patch, { title, body, done, danger }) => {
     if (!(await confirm({ title, body, confirmLabel: 'Publier', danger }))) return;
@@ -40,6 +43,11 @@ export function Regie() {
     setBusy(true);
     try { await g.updateShow({ group_name: name.trim(), locks_at: at.toISOString() }); toast('Réglages enregistrés'); } catch (e) { toast(explain(e), 'error'); } finally { setBusy(false); }
   };
+  // Un seul toucher, sans confirmation : c'est le geste du début de l'annonce, et il se défait aussitôt.
+  const setVotes = async (close) => {
+    setBusy(true);
+    try { await g.updateShow({ votes_closed: close }); toast(close ? 'Votes fermés · saisis les résultats' : 'Votes rouverts'); } catch (e) { toast(explain(e), 'error'); } finally { setBusy(false); }
+  };
   const stepBack = async () => {
     const to = show.stage - 1;
     if (to < -1) return;
@@ -54,9 +62,10 @@ export function Regie() {
     <Screen label="Régie de la soirée">
       <TopBar eyebrow="Réservé aux admins" title="Régie" right={<Button variant="ghost" size="sm" icon="arrow-left" onClick={() => back('/')}>Retour</Button>} />
       <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: 16, paddingTop: 4 }}>
-        <div className="muted">Ce que tu publies arrive tout de suite sur tous les téléphones et ferme le vote en cours. Suis l’ordre de l’émission.</div>
+        <div className="muted">Dès qu’une annonce commence, ferme les votes, puis saisis et publie les résultats. Tout arrive tout de suite sur les téléphones.</div>
         <StageRail stages={PHASES} current={stage + 1} />
-        {stage >= 0 && stage < 3 && <OnStage />}
+        {live && <VotesGate closed={closed} busy={busy} stage={stage} onChange={setVotes} />}
+        {live && !closed && <OnStage />}
 
         {stage < 0 && <Card tone="glow">
           <Eyebrow>Étape 1 · Lancement</Eyebrow>
@@ -100,6 +109,8 @@ export function Regie() {
           <div className="muted" style={{ flex: 1 }}>Soirée terminée : {label(show.podium[0])} est Miss France 2027. Le classement est final.</div>
         </Card>}
 
+        {live && closed && <OnStage />}
+
         {show.stage >= 0 && <Button variant="ghost" icon="arrow-counter-clockwise" disabled={busy} onClick={stepBack}>Corriger : revenir à l’étape précédente</Button>}
 
         <Card>
@@ -112,6 +123,27 @@ export function Regie() {
         </Card>
       </div>
     </Screen>
+  );
+}
+
+// Fermer les votes au début de l'annonce : le revote en cours se verrouille sur tous les téléphones.
+// Votes fermés, la carte de saisie des résultats remonte juste en dessous.
+function VotesGate({ closed, busy, stage, onChange }) {
+  const what = ['du Top 12', 'du Top 5', 'du couronnement'][stage];
+  return (
+    <Card tone={closed ? 'dark' : 'glow'}>
+      <div key={closed ? 'ferme' : 'ouvert'} className="mp-fade" style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+          {closed ? <Badge tone="neutral"><Icon name="lock-simple" weight="fill" size={12} />Votes fermés</Badge> : <Badge tone="live" dot>Votes ouverts</Badge>}
+          <span style={{ marginLeft: 'auto', font: 'var(--text-caption)', color: 'var(--text-on-dark-3)' }}>Annonce {what}</span>
+        </div>
+        <div style={{ font: '500 22px/1.2 var(--font-display)' }}>{closed ? 'Saisis les résultats, puis publie' : 'L’annonce commence ? Ferme les votes'}</div>
+        <div className="muted">{closed ? 'Les téléphones affichent « Votes fermés · annonce en cours ». Publier rouvre le vote suivant.' : 'Plus personne ne peut changer son vote pendant que tu saisis les noms. Les notes restent ouvertes.'}</div>
+        {closed
+          ? <Button variant="ghost" icon="lock-simple-open" disabled={busy} onClick={() => onChange(false)}>Rouvrir les votes</Button>
+          : <Button block variant="live" icon="lock-simple" disabled={busy} onClick={() => onChange(true)}>Fermer les votes maintenant</Button>}
+      </div>
+    </Card>
   );
 }
 

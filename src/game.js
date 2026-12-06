@@ -191,3 +191,10 @@ export function effectiveStage(show, now = Date.now()) {
   const locked = show.locks_at && now >= new Date(show.locks_at).getTime();
   return Math.max(show.stage ?? -1, locked ? 0 : -1);
 }
+
+/** Votes fermés par la régie : l'annonce a commencé, le revote en cours (Top 12, Top 5 ou podium) n'accepte plus rien.
+ *  Ne compte que pendant le live (étapes 0 à 2) ; la base le remet à zéro à chaque changement d'étape. */
+export function votesClosed(show, now = Date.now()) {
+  const s = effectiveStage(show, now);
+  return !!show?.votes_closed && s >= 0 && s < 3;
+}

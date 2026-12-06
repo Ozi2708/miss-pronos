@@ -26,7 +26,7 @@ const FRIENDS = [
 
 const fresh = () => ({
   session: null, player: null,
-  show: { stage: -1, locks_at: LOCKS, top12: [], top5: [], podium: [], on_stage: [], group_name: 'Les Couronnes', updated_at: new Date().toISOString() },
+  show: { stage: -1, locks_at: LOCKS, top12: [], top5: [], podium: [], on_stage: [], votes_closed: false, group_name: 'Les Couronnes', updated_at: new Date().toISOString() },
   mine: { prono: null, live: null, notes: {}, duels: null },
 });
 let db;
@@ -88,6 +88,7 @@ export const localBackend = {
   },
   async saveLive(patch) {
     const s = stage();
+    if (db.show.votes_closed) fail('VOTE_CLOSED');
     if ('top12' in patch && s > 0) fail('VOTE_CLOSED');
     if ('top5' in patch && s !== 1) fail('VOTE_CLOSED');
     if ('podium' in patch && s !== 2) fail('VOTE_CLOSED');
@@ -96,10 +97,12 @@ export const localBackend = {
   async saveNote(id, scores) { if (Object.keys(scores).length) db.mine.notes[id] = scores; else delete db.mine.notes[id]; persist(); return wait(); },
   async saveDuels(d) { db.mine.duels = d; persist(); return wait(); },
   async updateShow(patch) {
-    const next = { ...db.show, ...patch, updated_at: new Date().toISOString() };
+    const next = { votes_closed: false, ...db.show, ...patch, updated_at: new Date().toISOString() };
     if (next.stage >= 1 && next.top12.length !== 12) fail('RESULT_MISSING');
     if (next.stage >= 2 && next.top5.length !== 5) fail('RESULT_MISSING');
     if (next.stage >= 3 && next.podium.length !== 5) fail('RESULT_MISSING');
+    // Comme la base : une nouvelle étape, l'avant-show ou la fin de soirée rouvrent les votes.
+    if (next.stage !== db.show.stage || next.stage >= 3 || (next.stage < 0 && Date.now() < new Date(next.locks_at).getTime())) next.votes_closed = false;
     db.show = next; persist();
     showListeners.forEach((l) => l({ ...db.show }));
     return wait({ ...db.show });

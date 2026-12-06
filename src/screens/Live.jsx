@@ -2,6 +2,7 @@
 // 1) analyser chaque Miss quand elle passe (notes par critère, mon jury, moyenne du groupe) ;
 // 2) revoter à chaque étape : Top 12, puis Top 5 parmi les 12, puis podium parmi les 5. Chaque vote ferme à l'annonce.
 // La régie fait avancer les étapes ; l'annonce arrive en direct sur tous les téléphones.
+// Dès que l'annonce commence, la régie ferme les votes : le revote en cours se verrouille partout, les notes restent possibles.
 import { useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TopBar, PointsPill, IconButton, StageRail, RevoteCard, MissPortrait, MissTile, RankSlot, Button, Icon, Scorecard, Sheet, Shine, GoldBurst, Card, Countdown } from '../ds/index.js';
@@ -21,6 +22,7 @@ export function Live({ pick }) {
   const { mine, R, byId, label, players } = g;
   const stage = g.stage;
   const s = Math.max(0, stage);
+  const closed = g.votesClosed;
   const live = { top12: mine.live.top12 ?? mine.prono.top12, top5: mine.live.top5, podium: mine.live.podium };
   const [slot, setSlot] = useState(null);
   const [rating, setRating] = useState(null);
@@ -31,6 +33,7 @@ export function Live({ pick }) {
     if (stage !== lastStage.current) { if (stage > lastStage.current && stage >= 1) setFresh(stage); lastStage.current = stage; setSlot(null); }
     try { if (stage >= 1) localStorage.setItem(SEEN, String(stage)); } catch { /* rien */ }
   }, [stage]);
+  useEffect(() => { if (closed) setSlot(null); }, [closed]);
 
   const avg = g.myAvg;
   const byNotes = (ids) => ids.slice().sort((a, b) => (avg(b) || 0) - (avg(a) || 0));
@@ -40,8 +43,8 @@ export function Live({ pick }) {
   const group = (field, max) => ({ done: players.filter((p) => (p.now?.[field] ?? 0) >= max).length, total: players.length });
 
   if (pick === 'top12' || pick === 'top5') {
-    const open = pick === 'top12' ? stage <= 0 : stage === 1;
-    if (!open) return <PickClosed />;
+    const open = (pick === 'top12' ? stage <= 0 : stage === 1) && !closed;
+    if (!open) return <PickClosed announcing={closed} />;
     return <LivePick field={pick} max={pick === 'top12' ? 12 : 5} from={pick === 'top12' ? allIds : R.top12} chosen={live[pick]} />;
   }
 
@@ -60,6 +63,7 @@ export function Live({ pick }) {
     <Screen label="Live">
       <TopBar eyebrow={stage < 0 ? 'TF1 · ' + when.day + ' · ' + when.time : stage < 3 ? 'En direct · TF1' : 'Soirée terminée'} title="Live" right={(s >= 1 || g.isAdmin) ? <>{s >= 1 && <PointsPill points={me.total} delta={me.total - before || null} />}{g.isAdmin && <IconButton icon="sliders-horizontal" label="Régie de la soirée" size={48} onClick={() => navigate('/regie')} />}</> : null} />
       <div className="pad" style={{ paddingTop: 4, paddingBottom: 16 }}><StageRail stages={STAGES} current={stage < 0 ? -1 : stage} /></div>
+      {closed && <VotesClosed />}
       {g.onStage.length > 0 && <div style={{ marginBottom: 14 }}><OnStageStrip open={setRating} /></div>}
 
       <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
@@ -70,8 +74,8 @@ export function Live({ pick }) {
           <div style={{ display: 'flex', justifyContent: 'center' }}><Countdown target={g.show.locks_at} size={34} /></div>
         </Card>}
 
-        {stage === 0 && <RevoteCard eyebrow="Avant l’annonce" title="Ton Top 12, dernière chance" hint="Ton prono d’avant-show reste acquis. Ajoute des Miss au fil des passages, depuis leur fiche ou ici : chaque ajout est enregistré."
-          points={'+' + PTS.top12 + ' pts / Miss'} count={live.top12.length} max={12} closes="Ferme à l’annonce du Top 12" group={group('live12', 12)}
+        {stage === 0 && <RevoteCard status={closed ? 'locked' : 'open'} eyebrow="Avant l’annonce" title="Ton Top 12, dernière chance" hint={closed ? 'Ton Top 12 est figé : place à l’annonce. Ton prono d’avant-show reste acquis.' : 'Ton prono d’avant-show reste acquis. Ajoute des Miss au fil des passages, depuis leur fiche ou ici : chaque ajout est enregistré.'}
+          points={'+' + PTS.top12 + ' pts / Miss'} count={live.top12.length} max={12} closes={closed ? 'Fermé · annonce en cours' : 'Ferme à l’annonce du Top 12'} group={group('live12', 12)}
           saved={g.saving['live:top12'] === 'saved' ? 'Enregistré' : null} editLabel="Ajouter ou retirer des Miss" onEdit={() => navigate('/live/top12')}
           onSuggest={rated(allIds) >= 12 ? () => g.setLive('top12', byNotes(allIds).slice(0, 12)) : undefined}>
           {strip(live.top12)}
@@ -82,8 +86,8 @@ export function Live({ pick }) {
           {stage === 1 && strip(R.top12)}
         </RevoteCard></Shine></div>}
 
-        {stage === 1 && <div className={fresh === 1 ? 'mp-rise' : undefined} style={{ animationDelay: '70ms' }}><RevoteCard eyebrow="Parmi les 12" title="Ton Top 5" hint="Les 12 repassent sur scène : note-les, puis choisis tes 5 finalistes."
-          points={'+' + PTS.top5 + ' pts / Miss'} count={live.top5.length} max={5} closes="Ferme à l’annonce du Top 5" group={group('live5', 5)}
+        {stage === 1 && <div className={fresh === 1 ? 'mp-rise' : undefined} style={{ animationDelay: '70ms' }}><RevoteCard status={closed ? 'locked' : 'open'} eyebrow="Parmi les 12" title="Ton Top 5" hint={closed ? 'Ton Top 5 est figé : place à l’annonce.' : 'Les 12 repassent sur scène : note-les, puis choisis tes 5 finalistes.'}
+          points={'+' + PTS.top5 + ' pts / Miss'} count={live.top5.length} max={5} closes={closed ? 'Fermé · annonce en cours' : 'Ferme à l’annonce du Top 5'} group={group('live5', 5)}
           saved={g.saving['live:top5'] === 'saved' ? 'Enregistré' : null} editLabel="Ajouter ou retirer des Miss" onEdit={() => navigate('/live/top5')}
           onSuggest={rated(R.top12) >= 5 ? () => g.setLive('top5', byNotes(R.top12).slice(0, 5)) : undefined}>
           {strip(live.top5)}
@@ -93,12 +97,12 @@ export function Live({ pick }) {
           {stage === 2 && strip(R.top5)}
         </RevoteCard></Shine></div>}
 
-        {stage === 2 && <div className={fresh === 2 ? 'mp-rise' : undefined} style={{ animationDelay: '70ms' }}><RevoteCard eyebrow="Parmi les 5" title="Ton podium" hint={'Miss France +' + PTS.mf + ' pts, +' + PTS.rang + ' par dauphine au bon rang.'}
-          count={live.podium.filter(Boolean).length} max={5} closes="Ferme avant le verdict" saved={g.saving['live:podium'] === 'saved' ? 'Enregistré à chaque choix' : null} group={group('podium', 5)}
+        {stage === 2 && <div className={fresh === 2 ? 'mp-rise' : undefined} style={{ animationDelay: '70ms' }}><RevoteCard status={closed ? 'locked' : 'open'} eyebrow="Parmi les 5" title="Ton podium" hint={closed ? 'Ton podium est figé : place au verdict.' : 'Miss France +' + PTS.mf + ' pts, +' + PTS.rang + ' par dauphine au bon rang.'}
+          count={live.podium.filter(Boolean).length} max={5} closes={closed ? 'Fermé · verdict en cours' : 'Ferme avant le verdict'} saved={g.saving['live:podium'] === 'saved' ? 'Enregistré à chaque choix' : null} group={group('podium', 5)}
           onSuggest={rated(R.top5) >= 5 ? () => g.setLive('podium', byNotes(R.top5)) : undefined}>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 8 }}>
-            {PODIUM_LABELS.map((l, i) => <RankSlot key={i} rank={i + 1} label={l} miss={live.podium[i] ? byId[live.podium[i]] : null} highlight={slot === i} onClick={() => setSlot(i)} onRemove={() => g.setLive('podium', (p) => { const n = [...p]; n[i] = null; return n; })} />)}
-            {slot != null && <>
+            {PODIUM_LABELS.map((l, i) => <RankSlot key={i} rank={i + 1} label={l} miss={live.podium[i] ? byId[live.podium[i]] : null} highlight={slot === i} onClick={closed ? undefined : () => setSlot(i)} onRemove={closed ? undefined : () => g.setLive('podium', (p) => { const n = [...p]; n[i] = null; return n; })} />)}
+            {slot != null && !closed && <>
               <div style={{ font: 'var(--text-caption)', color: 'var(--text-gold)', paddingTop: 2 }}>Touche une finaliste pour « {PODIUM_LABELS[slot]} »</div>
               <div className="scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
                 {R.top5.filter((id) => !live.podium.includes(id)).map((id) => <MissPortrait key={id} miss={byId[id]} width={64} onClick={() => { setPodiumAt(slot, id); const next = live.podium.findIndex((x, j) => !x && j !== slot); setSlot(next >= 0 ? next : null); }} />)}
@@ -123,12 +127,28 @@ export function Live({ pick }) {
   );
 }
 
-function PickClosed() {
+function PickClosed({ announcing }) {
   return (
     <Screen label="Vote fermé">
       <TopBar title="Vote fermé" right={<Button variant="ghost" size="sm" icon="arrow-left" onClick={() => back('/live')}>Retour</Button>} />
-      <div className="pad muted">La régie vient de passer à l’étape suivante : ce vote est fermé.</div>
+      <div className="pad muted">{announcing ? 'L’annonce a commencé : la régie a fermé les votes. Ton dernier choix enregistré compte.' : 'La régie vient de passer à l’étape suivante : ce vote est fermé.'}</div>
+      <div className="pad" style={{ paddingTop: 16 }}><Button block variant="secondary" icon="arrow-left" onClick={() => back('/live')}>Revenir au Live</Button></div>
     </Screen>
+  );
+}
+
+// Bandeau « votes fermés » : arrive en fondu sur tous les téléphones quand la régie ferme les votes.
+function VotesClosed() {
+  return (
+    <div className="pad mp-fade" style={{ paddingBottom: 14 }}>
+      <div role="status" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '12px 14px', borderRadius: 'var(--r-md)', background: 'var(--surface-1)', border: '1px solid var(--line-dark-strong)' }}>
+        <Icon name="lock-simple" weight="fill" size={22} color="var(--or-300)" />
+        <div style={{ minWidth: 0 }}>
+          <div style={{ font: '600 16px/1.25 var(--font-ui)', color: 'var(--text-on-dark)' }}>Votes fermés · annonce en cours</div>
+          <div style={{ font: 'var(--text-caption)', color: 'var(--text-on-dark-2)', marginTop: 2 }}>Ton dernier choix compte. Tu peux toujours noter les Miss.</div>
+        </div>
+      </div>
+    </div>
   );
 }
 
@@ -248,7 +268,8 @@ function QuickRate({ id, stage, live, onClose }) {
           <SavedLine state={g.saving['note:' + id]} text="ta note" idle="Chaque couronne est enregistrée tout de suite" />
           {group != null && <span style={{ display: 'inline-flex', alignItems: 'center', gap: 4, color: 'var(--or-300)', whiteSpace: 'nowrap' }}><Icon name="users-three" size={14} />Groupe {fr1(group)}</span>}
         </div>
-        {key && eligible && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
+        {key && eligible && g.votesClosed && <div role="status" style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, minHeight: 48, font: 'var(--text-caption)', color: 'var(--text-on-dark-2)' }}><Icon name="lock-simple" size={14} />Votes fermés · {inIt ? 'dans ' + name : 'pas dans ' + name}</div>}
+        {key && eligible && !g.votesClosed && <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
           <Button block variant={inIt ? 'secondary' : 'primary'} icon={inIt ? 'check' : 'plus'} disabled={!inIt && full} onClick={toggleVote}>{inIt ? 'Dans ' + name + ' · retirer' : full ? name.charAt(0).toUpperCase() + name.slice(1) + ' est complet' : 'Ajouter à ' + name}</Button>
           <div key={added || 'idle'} className={added ? 'mp-fade' : undefined} style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, font: 'var(--text-caption)', color: added ? 'var(--or-300)' : 'var(--text-on-dark-3)' }}>{added && <Icon name="check-circle" weight="fill" size={14} />}{added ? 'Enregistré · ' + added : list.length + '/' + max + ' dans ' + name}</div>
         </div>}

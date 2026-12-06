@@ -6,7 +6,7 @@ import { backend, withPhoto } from './backend.js';
 import bundled from '../candidates.json';
 import { explain } from '../lib/errors.js';
 import { useFeedback } from '../components/feedback.jsx';
-import { effectiveStage, normPlayer, resultsOf } from '../game.js';
+import { effectiveStage, normPlayer, resultsOf, votesClosed } from '../game.js';
 import { missLabel } from '../ds/index.js';
 
 const Ctx = createContext(null);
@@ -223,6 +223,8 @@ export function GameProvider({ children }) {
       session, uid, profile, player, candidates, byId, label, show, stage, R, board, mine, players, saving, loadError,
       myName, isAdmin: profile?.role === 'admin', groupName: show?.group_name || 'Les Couronnes',
       groupNote, groupJurors, myAvg, pronoOpen: stage < 0,
+      // La régie a fermé les votes : l'annonce a commencé, le revote en cours n'accepte plus rien.
+      votesClosed: votesClosed(show, clock),
       onStage: stage >= 0 && stage < 3 ? (show?.on_stage || []) : [],
       status: session === undefined ? 'loading' : !session ? 'out' : loadError && player === undefined ? 'error' : player === undefined || !show ? 'loading' : !player ? 'join' : !mine ? 'loading' : 'in',
       ...actions,

@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, normPlayer, standings, score, tieNote, round, trophies, status, effectiveStage, favorites, eloUpdate } from './game.js';
+import { MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, normPlayer, standings, score, tieNote, round, trophies, status, effectiveStage, votesClosed, favorites, eloUpdate } from './game.js';
 
 const R = {
   top12: ['tahiti', 'normandie', 'guadeloupe', 'martinique', 'provence', 'alsace', 'reunion', 'corse', 'iledefrance', 'nouvellecaledonie', 'bretagne', 'guyane'],
@@ -77,6 +77,17 @@ test('l’heure de fermeture fait passer aux défilés', () => {
   assert.equal(effectiveStage(show, new Date('2026-12-12T21:09:59+01:00').getTime()), -1);
   assert.equal(effectiveStage(show, new Date('2026-12-12T21:10:00+01:00').getTime()), 0);
   assert.equal(effectiveStage({ ...show, stage: 2 }, 0), 2);
+});
+
+test('votes fermés par la régie : seulement pendant le live', () => {
+  const show = { stage: -1, locks_at: '2026-12-12T21:10:00+01:00', votes_closed: true };
+  const avant = new Date('2026-12-12T21:00:00+01:00').getTime(), pendant = new Date('2026-12-12T22:00:00+01:00').getTime();
+  assert.equal(votesClosed(show, avant), false);
+  assert.equal(votesClosed(show, pendant), true);
+  assert.equal(votesClosed({ ...show, stage: 1 }, pendant), true);
+  assert.equal(votesClosed({ ...show, stage: 3 }, pendant), false);
+  assert.equal(votesClosed({ ...show, votes_closed: false }, pendant), false);
+  assert.equal(votesClosed(null, pendant), false);
 });
 
 test('duel : la gagnante prend des points Elo', () => {

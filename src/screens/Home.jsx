@@ -73,7 +73,7 @@ export function Home({ openIntro, openProfile }) {
           <Card tone="glow" onClick={() => goTab('/live')}>
             <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 10 }}><Badge tone="live" dot>En direct</Badge><span style={{ marginLeft: 'auto', font: 'var(--text-mono)', color: 'var(--text-on-dark-3)' }}>{STAGES[stage].label}</span></div>
             <div style={{ font: '500 24px/1.15 var(--font-display)', marginBottom: 6 }}>{stage === 0 ? 'Note les Miss, revote ton Top 12' : stage === 1 ? 'Le Top 12 est tombé : choisis ton Top 5' : 'Les 5 finalistes : ton podium'}</div>
-            <div className="muted">Pronos d’avant-show enregistrés{n12 < 12 ? ' (' + n12 + '/12)' : ''}. Chaque revote ferme à l’annonce suivante.</div>
+            <div className="muted">{g.votesClosed ? <><Icon name="lock-simple" size={14} style={{ verticalAlign: '-2px', marginRight: 4 }} />Votes fermés : l’annonce est en cours, les résultats arrivent.</> : <>Pronos d’avant-show enregistrés{n12 < 12 ? ' (' + n12 + '/12)' : ''}. Chaque revote ferme à l’annonce suivante.</>}</div>
           </Card>
         ) : (
           <Card tone="glow" onClick={() => goTab('/classement')}>
