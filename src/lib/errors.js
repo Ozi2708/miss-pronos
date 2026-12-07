@@ -26,6 +26,13 @@ export function explain(error) {
   if (/email not confirmed/i.test(raw)) return 'Ton adresse n’est pas encore confirmée : ouvre le lien reçu par e-mail (regarde dans les indésirables).';
   if (/already registered|already been registered/i.test(raw)) return 'Ce compte existe déjà : connecte-toi.';
   if (/password should be|weak password|at least 6/i.test(raw)) return 'Choisis un mot de passe d’au moins 8 caractères.';
+  // Limite d'e-mails de connexion pour toute l'appli (par heure, pas par personne) : inutile de réessayer tout de suite.
+  if (/email rate limit|over_email_send_rate_limit/i.test(raw) || error?.code === 'over_email_send_rate_limit') {
+    return 'Trop d’e-mails de connexion envoyés cette heure-ci, pour tout le monde. Inutile de réessayer tout de suite : si tu as un mot de passe, utilise l’onglet « Mot de passe », sinon réessaie dans une heure.';
+  }
+  // Même adresse redemandée trop vite : Supabase dit combien de secondes attendre.
+  const wait = raw.match(/security purposes.*?(\d+)\s*seconds?/i);
+  if (wait) return 'Un lien vient de partir vers cette adresse : attends ' + wait[1] + ' secondes avant d’en redemander un (et regarde dans les indésirables).';
   if (/rate limit|too many|security purposes/i.test(raw)) return 'Trop de demandes d’un coup. Réessaie dans une minute.';
   if (/invalid email|unable to validate email/i.test(raw)) return 'Cette adresse e-mail est invalide.';
   if (/jwt|invalid api key|refresh token/i.test(raw)) return 'Ta session a expiré. Reconnecte-toi.';
