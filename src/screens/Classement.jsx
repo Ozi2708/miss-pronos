@@ -6,12 +6,13 @@ import { lazy, Suspense, useEffect, useRef, useState } from 'react';
 import { createPortal } from 'react-dom';
 import { TopBar, IconButton, StageRail, SegmentedControl, Card, PlayerRow, Avatar, Button, Badge, Icon, BoardingPass, Trophy, AnimatedNumber, GoldBurst, Sheet, TextField, useFlip } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
-import { goTab } from '../lib/nav.js';
+import { goTab, navigate } from '../lib/nav.js';
 import { share, appUrl } from '../lib/share.js';
 import { useFeedback } from '../components/feedback.jsx';
 import { explain } from '../lib/errors.js';
 import { Screen, Eyebrow, Tap, ordinal, fr1, pts, showDate } from '../components/shared.jsx';
 import { useMissSheet } from '../components/MissSheet.jsx';
+import { LeagueChips, useShareLeague } from './Ligues.jsx';
 import { useFiches, cultureLabel, frDate } from '../lib/fiches.js';
 
 const CultureQuiz = lazy(() => import('../components/CultureQuiz.jsx'));
@@ -23,21 +24,34 @@ export function Classement() {
   const [view, setView] = useState('joueurs');
   const [sheet, setSheet] = useState(null);
   const stage = g.stage;
+  const shareLeague = useShareLeague();
+  // Fondu seulement quand on change de ligue (pas à chaque ouverture de l'onglet).
+  const scopeKey = g.league?.id || 'all';
+  const firstScope = useRef(scopeKey);
   const invite = async () => {
+    if (g.league) return shareLeague(g.league);
     const r = await share({ title: 'Miss Pronos', text: 'Viens jouer avec nous à Miss Pronos pour Miss France 2027 (groupe « ' + g.groupName + ' ») :', url: appUrl() });
     if (r === 'copied') toast('Lien copié : colle-le dans la conversation du groupe');
   };
   return (
     <Screen label="Classement">
-      <TopBar eyebrow={'Groupe · ' + g.groupName} title="Classement" right={<>{g.isAdmin && <IconButton icon="pencil-simple" label="Renommer le groupe" size={48} onClick={() => setSheet({ kind: 'rename' })} />}<IconButton icon="info" label="Comment on compte les points" size={48} onClick={() => setSheet({ kind: 'bareme' })} /><IconButton icon="user-plus" label="Inviter" size={48} onClick={invite} /></>} />
+      <TopBar eyebrow={<span style={{ display: 'block', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{g.scopeLabel + ' · ' + g.scopeName}</span>} title="Classement" right={<>
+        {g.league ? <IconButton icon="gear-six" label="Gérer la ligue" size={48} onClick={() => navigate('/ligues/' + g.league.id)} />
+          : g.isAdmin && <IconButton icon="pencil-simple" label="Renommer le groupe" size={48} onClick={() => setSheet({ kind: 'rename' })} />}
+        <IconButton icon="info" label="Comment on compte les points" size={48} onClick={() => setSheet({ kind: 'bareme' })} />
+        <IconButton icon="user-plus" label={g.league ? 'Inviter dans la ligue' : 'Inviter'} size={48} onClick={invite} /></>} />
+      <div style={{ paddingBottom: 14 }}><LeagueChips /></div>
       <div className="pad" style={{ paddingTop: 4, paddingBottom: 16 }}><StageRail stages={PHASES} current={stage + 1} /></div>
       <div className="pad" style={{ paddingBottom: 18 }}>
         <SegmentedControl value={view} onChange={setView} options={[{ value: 'joueurs', label: 'Joueurs' }, { value: 'soiree', label: 'Soirée' }, { value: 'miss', label: 'Miss' }, { value: 'trophees', label: 'Trophées' }]} />
       </div>
-      {view === 'joueurs' && <ClJoueurs open={(id) => setSheet({ kind: 'player', id })} bareme={() => setSheet({ kind: 'bareme' })} />}
-      {view === 'soiree' && <ClSoiree />}
-      {view === 'miss' && <ClMiss />}
-      {view === 'trophees' && <ClTrophees />}
+      {/* Changer de ligue rafraîchit la vue d'un fondu : on voit que la liste a changé, sans faire croire à un changement de rang. */}
+      <div key={scopeKey} className={firstScope.current !== scopeKey ? 'mp-fade' : undefined}>
+        {view === 'joueurs' && <ClJoueurs open={(id) => setSheet({ kind: 'player', id })} bareme={() => setSheet({ kind: 'bareme' })} />}
+        {view === 'soiree' && <ClSoiree />}
+        {view === 'miss' && <ClMiss />}
+        {view === 'trophees' && <ClTrophees />}
+      </div>
       {sheet && createPortal(<Sheet label={sheet.kind === 'bareme' ? 'Barème' : sheet.kind === 'rename' ? 'Renommer le groupe' : 'Joueur'} onClose={() => setSheet(null)} maxHeight={sheet.kind === 'rename' ? '70%' : undefined}>
         {sheet.kind === 'bareme' ? <ClBareme /> : sheet.kind === 'rename' ? <ClRename /> : <ClPlayer id={sheet.id} />}
       </Sheet>, document.getElementById('root'))}
@@ -46,10 +60,12 @@ export function Classement() {
 }
 
 // ---------- Joueurs ----------
-// Mémoire de ce qui a déjà été vu (entre deux visites de l'onglet) : on ne rejoue que ce qui change vraiment.
-const clSeen = { leader: undefined, podium: undefined, final: false };
+// Mémoire de ce qui a déjà été vu (entre deux visites de l'onglet), par classement (groupe ou ligue) :
+// on ne rejoue que ce qui change vraiment, pas un simple changement de ligue.
+const clSeenBy = {};
 function ClJoueurs({ open, bareme }) {
   const g = useGame();
+  const clSeen = (clSeenBy[g.league?.id || 'all'] ||= { leader: undefined, podium: undefined, final: false });
   const { stage, players, R } = g;
   const { toast } = useFeedback();
   const [nudged, setNudged] = useState({});
@@ -96,7 +112,7 @@ function ClJoueurs({ open, bareme }) {
           </div>;
         })}
       </div>
-      {players.length < 2 && <div className="faint">Tu es seul·e pour l’instant : invite le groupe avec le bouton en haut à droite.</div>}
+      {players.length < 2 && <div className="faint">Tu es seul·e pour l’instant : invite {g.league ? 'tes proches' : 'le groupe'} avec le bouton en haut à droite.</div>}
       <div className="faint">Les pronos ferment à {when.time}. Une invitation incomplète marque moins : chaque Miss manquante au Top 12, c’est 10 pts possibles en moins.</div>
     </div>;
   }
@@ -323,7 +339,7 @@ function ClMiss() {
     {stage >= 1 && jury.length >= 12 && <Card tone="glow" padding={16}>
       <div style={{ font: '500 19px/1.25 var(--font-display)', textWrap: 'pretty' }}>{stage >= 3 && wRank > 0 ? <>Le groupe plaçait {g.label(winner)} {ordinal(wRank).replace('1er', '1re')} : elle est Miss France.</> : <>{in12} des 12 Miss préférées du groupe sont dans le Top 12 officiel.</>}</div>
     </Card>}
-    <div className="faint">Moyenne des couronnes données par les jurés du groupe pendant la soirée.</div>
+    <div className="faint">{g.league ? 'Moyenne des couronnes données par tous les joueurs du groupe « ' + g.groupName + ' » : les notes sont communes à tout le monde.' : 'Moyenne des couronnes données par les jurés du groupe pendant la soirée.'}</div>
     <div>
       {list.map((j, i) => row(j.id, i, g.label(j.id), (j.me != null ? 'Toi : ' + fr1(j.me) : 'Pas encore notée par toi') + ' · ' + j.n + ' juré' + (j.n > 1 ? 's' : ''),
         <div style={{ display: 'flex', flexDirection: 'column', alignItems: 'flex-end', gap: 5 }}>
@@ -373,7 +389,7 @@ function ClTrophees() {
   const everyone = stage >= 3 && players.length > 1 && players.every((p) => T.some((t) => t.winnerIds.includes(p.id)));
   const mineT = T.filter((t) => stateOf(t) === 'won' && t.winnerIds.includes(g.uid));
   const sharePalmares = async () => {
-    const txt = 'Miss Pronos 2027 · ' + g.groupName + '\n' + T.filter((t) => t.winners.length).map((t) => '• ' + t.title + ' : ' + t.winners.join(', ') + (t.value ? ' (' + t.value + ')' : '')).join('\n');
+    const txt = 'Miss Pronos 2027 · ' + g.scopeName + '\n' + T.filter((t) => t.winners.length).map((t) => '• ' + t.title + ' : ' + t.winners.join(', ') + (t.value ? ' (' + t.value + ')' : '')).join('\n');
     const r = await share({ title: 'Palmarès Miss Pronos', text: txt });
     if (r === 'copied') toast('Palmarès copié : colle-le dans le groupe');
     if (r === 'failed') toast('Copie impossible ici', 'error');

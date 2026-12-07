@@ -1,4 +1,5 @@
-// L'état de l'app : session, joueur, candidates, soirée (régie), tableau du groupe et mes choix.
+// L'état de l'app : session, joueur, candidates, soirée (régie), tableau du groupe, mes ligues et mes choix.
+// Une ligue ne change que le classement : « players » ne garde que ses membres (tout le groupe si aucune ligue n'est choisie).
 // Chaque choix s'affiche tout de suite et part en arrière-plan (le dernier gagne) ; en cas d'échec, on le dit et
 // on revient à ce que la base a vraiment gardé. Sans réseau, on réessaie au retour du réseau.
 import { createContext, useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
@@ -6,8 +7,9 @@ import { backend, withPhoto } from './backend.js';
 import bundled from '../candidates.json';
 import { explain } from '../lib/errors.js';
 import { useFeedback } from '../components/feedback.jsx';
-import { effectiveStage, normPlayer, resultsOf, votesClosed } from '../game.js';
+import { effectiveStage, normPlayer, resultsOf, votesClosed, scopePlayers } from '../game.js';
 import { missLabel } from '../ds/index.js';
+import { pendingInvite, clearInvite } from '../lib/invite.js';
 
 const Ctx = createContext(null);
 export const useGame = () => useContext(Ctx);
@@ -40,7 +42,12 @@ export function GameProvider({ children }) {
   const [saving, setSaving] = useState({});
   const [loadError, setLoadError] = useState(null);
   const [clock, setClock] = useState(Date.now());
+  const [leagues, setLeagues] = useState(null);
+  const [scopeId, setScopeId] = useState(null);
+  const [invite, setInvite] = useState(() => pendingInvite());
   const uid = session?.user?.id;
+  const scopeKey = 'mp-ligue:' + uid;
+  useEffect(() => { if (uid) { try { setScopeId(localStorage.getItem('mp-ligue:' + uid)); } catch { /* rien */ } } }, [uid]);
   const mineRef = useRef(null);
   mineRef.current = mine;
   const commit = useCallback((next) => { mineRef.current = next; setMine(next); }, []);
@@ -57,6 +64,9 @@ export function GameProvider({ children }) {
   const refreshBoard = useCallback(async () => {
     try { setBoard(await backend.loadBoard()); } catch { /* le tableau se recharge au prochain passage */ }
   }, []);
+  const refreshLeagues = useCallback(async () => {
+    try { setLeagues(await backend.loadLeagues()); } catch { /* la liste se recharge au prochain passage */ }
+  }, []);
   const reloadMine = useCallback(async () => {
     if (!uid) return;
     try { setMine(normalizeMine(await backend.loadMine(uid))); } catch { /* garde l'état affiché */ }
@@ -69,8 +79,8 @@ export function GameProvider({ children }) {
       const [pr, pl, cs, sh] = await Promise.all([backend.loadProfile(uid), backend.loadPlayer(uid), backend.loadCandidates(), backend.loadShow()]);
       setProfile(pr); setPlayer(pl); if (cs?.length) setCandidates(cs); setShow(sh);
       if (pl) {
-        const [m, b] = await Promise.all([backend.loadMine(uid), backend.loadBoard()]);
-        setMine(normalizeMine(m)); setBoard(b);
+        const [m, b, l] = await Promise.all([backend.loadMine(uid), backend.loadBoard(), backend.loadLeagues().catch(() => [])]);
+        setMine(normalizeMine(m)); setBoard(b); setLeagues(l);
       }
     } catch (e) {
       setLoadError(explain(e));
@@ -79,7 +89,7 @@ export function GameProvider({ children }) {
 
   useEffect(() => {
     if (session === undefined) return;
-    if (!uid) { setProfile(null); setPlayer(undefined); setMine(null); setBoard(null); return; }
+    if (!uid) { setProfile(null); setPlayer(undefined); setMine(null); setBoard(null); setLeagues(null); return; }
     load();
   }, [uid, session, load]);
 
@@ -93,11 +103,11 @@ export function GameProvider({ children }) {
   // Le tableau du groupe se rafraîchit quand l'app revient au premier plan, et toutes les 20 s quand elle est visible.
   useEffect(() => {
     if (!uid || !player) return;
-    const onVisible = () => { if (document.visibilityState === 'visible') { refreshBoard(); backend.loadShow().then(setShow).catch(() => {}); } };
+    const onVisible = () => { if (document.visibilityState === 'visible') { refreshBoard(); refreshLeagues(); backend.loadShow().then(setShow).catch(() => {}); } };
     document.addEventListener('visibilitychange', onVisible);
-    const t = setInterval(() => { if (document.visibilityState === 'visible') refreshBoard(); }, 20000);
+    const t = setInterval(() => { if (document.visibilityState === 'visible') { refreshBoard(); refreshLeagues(); } }, 20000);
     return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(t); };
-  }, [uid, player, refreshBoard]);
+  }, [uid, player, refreshBoard, refreshLeagues]);
 
   // L'heure de fermeture des pronos fait basculer l'app sans attendre la régie.
   useEffect(() => {
@@ -154,7 +164,7 @@ export function GameProvider({ children }) {
     async signOut() { await backend.signOut(); setSession(null); },
     async join(pseudo) { const pl = await backend.join(pseudo); setPlayer(pl); await load(); },
     async rename(pseudo) { await backend.rename(pseudo); setPlayer((p) => ({ ...p, pseudo })); },
-    async leave() { await backend.leave(uid); setPlayer(null); setMine(null); setBoard(null); },
+    async leave() { await backend.leave(uid); setPlayer(null); setMine(null); setBoard(null); setLeagues(null); },
     setProno(update) {
       const m = mineRef.current;
       const prono = update(m.prono);
@@ -191,9 +201,34 @@ export function GameProvider({ children }) {
       setTimeout(refreshBoard, 300);
       return row;
     },
+    // ---------- Ligues ----------
+    /** Le classement affiché partout : une ligue, ou tout le groupe (null). Gardé sur l'appareil. */
+    setScope(id) {
+      setScopeId(id || null);
+      try { if (id) localStorage.setItem(scopeKey, id); else localStorage.removeItem(scopeKey); } catch { /* rien */ }
+    },
+    previewLeague: (code) => backend.previewLeague(code),
+    async createLeague(name) {
+      const l = await backend.createLeague(name);
+      await refreshLeagues();
+      return l;
+    },
+    async joinLeague(code) {
+      const r = await backend.joinLeague(code);
+      await Promise.all([refreshLeagues(), refreshBoard()]);
+      return r;
+    },
+    async leaveLeague(id) { await backend.leaveLeague(id); await refreshLeagues(); },
+    async renameLeague(id, name) { await backend.renameLeague(id, name); await refreshLeagues(); },
+    async newLeagueCode(id) { const c = await backend.newLeagueCode(id); await refreshLeagues(); return c; },
+    async setLeagueRole(id, user, role) { await backend.setLeagueRole(id, user, role); await refreshLeagues(); },
+    async removeLeagueMember(id, user) { await backend.removeLeagueMember(id, user); await refreshLeagues(); },
+    async deleteLeague(id) { await backend.deleteLeague(id); await refreshLeagues(); },
+    refreshLeagues,
+    dismissInvite() { clearInvite(); setInvite(null); },
     refreshBoard,
     retryLoad: load,
-  }), [queue, load, uid, refreshBoard, commit]);
+  }), [queue, load, uid, refreshBoard, refreshLeagues, commit, scopeKey]);
 
   // ---------- Vue dérivée ----------
   const value = useMemo(() => {
@@ -216,12 +251,20 @@ export function GameProvider({ children }) {
       const others = (board?.players || []).filter((p) => !p.me && p.id !== uid);
       players = [me, ...others].map(normPlayer);
     }
+    // La ligue choisie (si elle existe encore) ne garde que ses membres ; moi, j'y suis toujours.
+    const league = (scopeId && leagues?.find((l) => l.id === scopeId)) || null;
+    const allPlayers = players;
+    players = scopePlayers(players, league);
+    const groupName = show?.group_name || 'Les Couronnes';
     const groupNote = (id) => board?.notes?.[id]?.avg ?? null;
     const groupJurors = (id) => board?.notes?.[id]?.n ?? 0;
     const myAvg = (id) => avgOf(mine?.notes?.[id]);
     return {
-      session, uid, profile, player, candidates, byId, label, show, stage, R, board, mine, players, saving, loadError,
-      myName, isAdmin: profile?.role === 'admin', groupName: show?.group_name || 'Les Couronnes',
+      session, uid, profile, player, candidates, byId, label, show, stage, R, board, mine, players, allPlayers, saving, loadError,
+      myName, isAdmin: profile?.role === 'admin', groupName,
+      leagues: leagues || [], leaguesLoaded: leagues !== null, league, invite,
+      // Ce que montrent les titres : « Ligue « X » » ou « Groupe « Miss media » ».
+      scopeName: league ? league.name : groupName, scopeLabel: league ? 'Ligue' : 'Groupe',
       groupNote, groupJurors, myAvg, pronoOpen: stage < 0,
       // La régie a fermé les votes : l'annonce a commencé, le revote en cours n'accepte plus rien.
       votesClosed: votesClosed(show, clock),
@@ -229,7 +272,7 @@ export function GameProvider({ children }) {
       status: session === undefined ? 'loading' : !session ? 'out' : loadError && player === undefined ? 'error' : player === undefined || !show ? 'loading' : !player ? 'join' : !mine ? 'loading' : 'in',
       ...actions,
     };
-  }, [session, uid, profile, player, candidates, show, clock, board, mine, saving, loadError, actions]);
+  }, [session, uid, profile, player, candidates, show, clock, board, mine, saving, loadError, leagues, scopeId, invite, actions]);
 
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

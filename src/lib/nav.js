@@ -25,8 +25,9 @@ if (typeof window !== 'undefined') {
     if (pendingNav) {
       const next = pendingNav;
       pendingNav = null;
-      if (next.reset) doReset(next.reset);
-      else apply(next.path, next.opts);
+      // Après les autres écouteurs : le panneau qu'on referme doit d'abord voir son propre retour. Sinon, s'il
+      // appartient à l'écran quitté, il serait démonté avant et reculerait une seconde fois.
+      setTimeout(() => { if (next.reset) doReset(next.reset); else apply(next.path, next.opts); }, 0);
       return;
     }
     emit();

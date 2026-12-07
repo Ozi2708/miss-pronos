@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, normPlayer, standings, score, tieNote, round, trophies, status, effectiveStage, votesClosed, favorites, eloUpdate } from './game.js';
+import { MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, normPlayer, standings, score, tieNote, round, trophies, status, effectiveStage, votesClosed, scopePlayers, favorites, eloUpdate } from './game.js';
 
 const R = {
   top12: ['tahiti', 'normandie', 'guadeloupe', 'martinique', 'provence', 'alsace', 'reunion', 'corse', 'iledefrance', 'nouvellecaledonie', 'bretagne', 'guyane'],
@@ -128,4 +128,11 @@ test('duels : même tenue pour les deux Miss, photo commune en maillot', () => {
     assert.equal(makeDuel(ids, {}, 'ville', maillots).look, 'ville');
   }
   assert.deepEqual(countsAfter({ alsace: 2 }, { a: 'alsace', b: 'corse' }), { alsace: 3, corse: 1 });
+});
+
+test('ligue : seulement ses membres, et moi toujours', () => {
+  const ps = [{ id: 'moi', me: true }, { id: 'a' }, { id: 'b' }, { id: 'c' }];
+  assert.deepEqual(scopePlayers(ps, null).map((p) => p.id), ['moi', 'a', 'b', 'c']);
+  assert.deepEqual(scopePlayers(ps, { members: [{ id: 'b' }, { id: 'moi' }, { id: 'parti' }] }).map((p) => p.id), ['moi', 'b']);
+  assert.deepEqual(scopePlayers(ps, { members: [{ id: 'c' }] }).map((p) => p.id), ['moi', 'c']);
 });

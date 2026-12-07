@@ -53,6 +53,17 @@ const cloud = {
     else must(await supabase.from('mf_notes').upsert({ candidate_id: id, scores }, { onConflict: 'user_id,candidate_id' }));
   },
   async saveDuels(d) { must(await supabase.from('mf_duels').upsert({ n: d.n, ratings: d.ratings, counts: d.counts, wins: d.wins || {} }, { onConflict: 'user_id' })); },
+  // Ligues : tout passe par des fonctions de la base, qui vérifient les droits (propriétaire, modo, membre).
+  async loadLeagues() { return must(await supabase.rpc('mf_my_leagues')); },
+  async previewLeague(code) { return must(await supabase.rpc('mf_league_preview', { p_code: code })); },
+  async createLeague(name) { return must(await supabase.rpc('mf_create_league', { p_name: name })); },
+  async joinLeague(code) { return must(await supabase.rpc('mf_join_league', { p_code: code })); },
+  async leaveLeague(id) { must(await supabase.rpc('mf_leave_league', { p_league: id })); },
+  async renameLeague(id, name) { must(await supabase.rpc('mf_rename_league', { p_league: id, p_name: name })); },
+  async newLeagueCode(id) { return must(await supabase.rpc('mf_new_league_code', { p_league: id })); },
+  async setLeagueRole(id, user, role) { must(await supabase.rpc('mf_set_league_role', { p_league: id, p_user: user, p_role: role })); },
+  async removeLeagueMember(id, user) { must(await supabase.rpc('mf_remove_league_member', { p_league: id, p_user: user })); },
+  async deleteLeague(id) { must(await supabase.rpc('mf_delete_league', { p_league: id })); },
   async updateShow(patch) { return must(await supabase.from('mf_show').update(patch).eq('id', true).select('stage, locks_at, top12, top5, podium, on_stage, votes_closed, group_name, updated_at').single()); },
 };
 

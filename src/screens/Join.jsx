@@ -1,6 +1,6 @@
 // Première venue : on rejoint le groupe. Le pseudo vient du profil du Grand Prono ; sans profil, on en choisit un ici.
 import { useState } from 'react';
-import { Button, Card, Avatar } from '../ds/index.js';
+import { Button, Card, Avatar, Icon } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
 import { explain } from '../lib/errors.js';
 import { Screen, Wordmark, Eyebrow, showDate } from '../components/shared.jsx';
@@ -41,6 +41,7 @@ export function Join() {
           </div>
         </Card>
         {!known && <TextField label="Ton pseudo" name="nickname" autoComplete="nickname" icon="user" value={pseudo} onChange={setPseudo} placeholder="Comme on t’appelle" />}
+        {g.invite && <div className="faint" style={{ display: 'flex', gap: 8 }}><Icon name="ticket" size={16} color="var(--or-300)" style={{ marginTop: 1 }} />On t’a invité·e dans une ligue : tu pourras la rejoindre juste après.</div>}
         {error && <div role="alert" style={{ font: 'var(--text-small)', color: '#F28B9A' }}>{error}</div>}
         <Button type="submit" size="lg" block disabled={busy} icon="crown-simple">{busy ? 'Un instant…' : 'Rejoindre le groupe'}</Button>
         <button type="button" className="linkbtn" style={{ alignSelf: 'center' }} onClick={g.signOut}>Changer de compte</button>

@@ -161,7 +161,7 @@ function MissSheet({ id, onClose }) {
 
       {(jury != null || fav) && <div style={{ marginTop: 22 }}>
         <Title>Le groupe</Title>
-        {fav && <Fact icon="users-three" label="Pronos du groupe">Dans {fav.top12} Top 12 sur {players.length}{fav.mf ? ' · Miss France pour ' + fav.mf : ''}</Fact>}
+        {fav && <Fact icon="users-three" label={g.league ? 'Pronos de la ligue' : 'Pronos du groupe'}>Dans {fav.top12} Top 12 sur {players.length}{fav.mf ? ' · Miss France pour ' + fav.mf : ''}</Fact>}
         {jury != null && <Fact icon="gavel" label="Jury du groupe">{fr1(jury)} couronne{jury >= 2 ? 's' : ''} sur 5 · {jurors} juré{jurors > 1 ? 's' : ''}</Fact>}
       </div>}
 

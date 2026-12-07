@@ -88,7 +88,7 @@ export function Home({ openIntro, openProfile }) {
         </Card>}
         <Card onClick={() => goTab('/classement')} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 48, height: 48, borderRadius: 14, background: 'rgba(201,165,90,.14)', color: 'var(--or-400)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="trophy" size={26} /></div>
-          <div style={{ flex: 1 }}><div style={{ font: 'var(--text-h3)' }}>Groupe « {g.groupName} »</div><div style={{ font: 'var(--text-small)', color: 'var(--text-on-dark-2)' }}>{groupLine}</div></div>
+          <div style={{ flex: 1, minWidth: 0 }}><div style={{ font: 'var(--text-h3)', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>{g.scopeLabel} « {g.scopeName} »</div><div style={{ font: 'var(--text-small)', color: 'var(--text-on-dark-2)' }}>{groupLine}</div></div>
           <Icon name="caret-right" size={18} color="var(--text-on-dark-3)" />
         </Card>
       </div>

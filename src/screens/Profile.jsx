@@ -32,7 +32,7 @@ export function ProfileSheet({ onClose, openIntro }) {
     try { await g.rename(name); toast('Pseudo enregistré'); } catch (e) { toast(explain(e), 'error'); }
   };
   const leave = async () => {
-    const ok = await confirm({ title: 'Quitter le groupe ?', body: 'Tes pronos, tes notes, tes revotes et tes duels Miss France seront effacés pour de bon. Ton compte et Le Grand Prono ne bougent pas.', confirmLabel: 'Quitter et tout effacer', danger: true });
+    const ok = await confirm({ title: 'Quitter le groupe ?', body: 'Tes pronos, tes notes, tes revotes et tes duels Miss France seront effacés pour de bon, et tu sortiras de tes ligues. Ton compte et Le Grand Prono ne bougent pas.', confirmLabel: 'Quitter et tout effacer', danger: true });
     if (!ok) return;
     try { await g.leave(); toast('Tu as quitté le groupe'); } catch (e) { toast(explain(e), 'error'); }
   };
@@ -56,6 +56,7 @@ export function ProfileSheet({ onClose, openIntro }) {
         <div>
           {!install.installed && install.canPrompt && row('download-simple', 'Installer l’app', async () => { const r = await install.prompt(); if (r === 'accepted') toast('Miss Pronos est sur ton écran d’accueil'); }, 'Sur l’écran d’accueil, en plein écran')}
           {!install.installed && !install.canPrompt && row('device-mobile', 'Installer l’app', () => toast('Dans Chrome : menu ⋮ puis « Ajouter à l’écran d’accueil »'), 'Depuis le menu de Chrome')}
+          {row('users-three', 'Mes ligues', () => navigate('/ligues'), g.leagues.length ? g.leagues.length + ' ligue' + (g.leagues.length > 1 ? 's' : '') + ' · créer, rejoindre, gérer' : 'Joue contre tes proches')}
           {row('play-circle', 'Revoir « Comment ça marche ? »', () => closeThen(openIntro))}
           {g.isAdmin && row('broadcast', 'Régie de la soirée', () => navigate('/regie'), 'Lancer le show, publier les résultats')}
           {row('sign-out', 'Se déconnecter', () => closeThen(g.signOut))}

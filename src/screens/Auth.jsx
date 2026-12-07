@@ -42,6 +42,7 @@ export function Auth() {
           <Eyebrow>Miss France 2027 · Les Miss et la mode</Eyebrow>
           <div style={{ font: '500 38px/1.05 var(--font-display)', margin: '12px 0 8px', textWrap: 'balance' }}>Qui sera <i style={{ color: 'var(--or-300)' }}>couronnée</i>&nbsp;?</div>
           <div className="muted">Tes pronos avant le show, tes notes et tes revotes pendant la soirée, le classement du groupe en direct.</div>
+          {g.invite && <div className="faint" style={{ display: 'flex', gap: 8, marginTop: 12 }}><Icon name="ticket" size={16} color="var(--or-300)" style={{ marginTop: 1 }} />On t’a invité·e dans une ligue : connecte-toi ou crée ton compte, puis tu la rejoindras.</div>}
         </div>
         <div aria-hidden="true" style={{ display: 'flex', gap: 8, margin: '0 calc(-1 * var(--gutter))', padding: '0 var(--gutter)', overflow: 'hidden' }}>
           {faces.map((m) => <MissPortrait key={m.id} miss={m} width={76} />)}

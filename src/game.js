@@ -198,3 +198,10 @@ export function votesClosed(show, now = Date.now()) {
   const s = effectiveStage(show, now);
   return !!show?.votes_closed && s >= 0 && s < 3;
 }
+
+/** Les joueurs d'un classement : toute la liste, ou seulement les membres d'une ligue (moi compris, toujours). */
+export function scopePlayers(players, league) {
+  if (!league) return players;
+  const ids = new Set(league.members.map((m) => m.id));
+  return players.filter((p) => p.me || ids.has(p.id));
+}

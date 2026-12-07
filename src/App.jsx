@@ -17,6 +17,7 @@ import { LesMiss } from './screens/LesMiss.jsx';
 import { Classement } from './screens/Classement.jsx';
 import { Regie } from './screens/Regie.jsx';
 import { ProfileSheet } from './screens/Profile.jsx';
+import { Ligues, Ligue, InviteSheet } from './screens/Ligues.jsx';
 
 const TABS = [
   { id: '/', label: 'Accueil', icon: 'house' },
@@ -87,6 +88,7 @@ function Shell() {
   else if (page === 'miss') screen = <LesMiss />;
   else if (page === 'classement') screen = <Classement />;
   else if (page === 'regie' && g.isAdmin) screen = <Regie />;
+  else if (page === 'ligues') screen = sub ? <Ligue id={sub} /> : <Ligues />;
   else screen = <Home openIntro={openIntro} openProfile={openProfile} />;
   const root = document.getElementById('root');
   const tabs = TABS.map((t) => (t.id === '/live' ? { ...t, live: g.stage >= 0 && g.stage < 3 } : t));
@@ -95,9 +97,10 @@ function Shell() {
     <>
       <div data-app-stage="">
         <div key={path} data-screen-label={tab} style={{ position: 'absolute', inset: 0 }}>{screen}</div>
-        <div className="tabs"><TabBar items={tabs} active={TABS.some((t) => t.id === tab) ? tab : '/'} onChange={goTab} /></div>
+        <div className="tabs"><TabBar items={tabs} active={page === 'ligues' ? '/classement' : TABS.some((t) => t.id === tab) ? tab : '/'} onChange={goTab} /></div>
       </div>
       {profile && createPortal(<ProfileSheet onClose={() => setProfile(false)} openIntro={openIntro} />, root)}
+      {g.invite && !intro && <InviteSheet />}
       {intro && createPortal(<IntroVideo src={INTRO.src} poster={INTRO.poster} onClose={closeIntro} ctaLabel={g.pronoOpen ? 'Faire mes pronos' : 'Aller au Live'} />, root)}
     </>
   );

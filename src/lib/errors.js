@@ -8,6 +8,14 @@ const CODES = {
   PODIUM_NOT_TOP5: 'Le podium reprend les 5 finalistes, dans l’ordre.',
   RESULT_MISSING: 'Il manque des Miss pour publier cette étape.',
   INVALID_PICK: 'Ce choix n’est pas valable. Recharge l’app et recommence.',
+  NOT_PLAYER: 'Rejoins d’abord Miss Pronos, puis réessaie.',
+  LEAGUE_NAME: 'Le nom de la ligue fait entre 2 et 40 caractères.',
+  LEAGUE_LIMIT: 'Tu as déjà créé 10 ligues : supprimes-en une pour en créer une autre.',
+  LEAGUES_MAX: 'Tu es déjà dans 30 ligues : quittes-en une pour en rejoindre une autre.',
+  LEAGUE_FULL: 'Cette ligue est complète : 100 joueurs au plus.',
+  INVALID_CODE: 'Ce code ne mène à aucune ligue. Redemande-le : il a peut-être changé.',
+  FORBIDDEN: 'Tu n’as pas les droits pour ça dans cette ligue.',
+  NOT_MEMBER: 'La ligue a changé entre-temps : la liste est à jour, réessaie.',
 };
 
 export function explain(error) {
