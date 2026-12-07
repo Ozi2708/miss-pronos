@@ -37,6 +37,8 @@ export function GameProvider({ children }) {
   const [player, setPlayer] = useState(undefined);
   const [candidates, setCandidates] = useState(() => bundled.map(withPhoto));
   const [show, setShow] = useState(null);
+  const showRef = useRef(null);
+  showRef.current = show;
   const [board, setBoard] = useState(null);
   const [mine, setMine] = useState(null);
   const [saving, setSaving] = useState({});
@@ -61,7 +63,11 @@ export function GameProvider({ children }) {
   }, []);
 
   // ---------- Chargement ----------
+  // Le tableau du groupe est la plus grosse réponse de l'app (≈ 0,3 Ko par joueur) : on le recharge quand il change
+  // vraiment (annonce, retour au premier plan), sinon au plus toutes les 45 s. De quoi tenir sous le quota d'échanges de Supabase.
+  const boardAt = useRef(0);
   const refreshBoard = useCallback(async () => {
+    boardAt.current = Date.now();
     try { setBoard(await backend.loadBoard()); } catch { /* le tableau se recharge au prochain passage */ }
   }, []);
   const refreshLeagues = useCallback(async () => {
@@ -96,16 +102,32 @@ export function GameProvider({ children }) {
   // La régie publie : l'annonce arrive tout de suite, le tableau suit.
   useEffect(() => {
     if (!uid) return;
-    const off = backend.subscribeShow((row) => { setShow((s) => ({ ...s, ...row })); setTimeout(refreshBoard, 400); });
+    // Le tableau ne bouge qu'aux annonces : « Miss sur scène » ou le nom du groupe ne le rechargent pas.
+    const off = backend.subscribeShow((row) => {
+      const prev = showRef.current;
+      setShow((s) => ({ ...s, ...row }));
+      if (!prev || ['stage', 'top12', 'top5', 'podium', 'locks_at'].some((k) => JSON.stringify(prev[k]) !== JSON.stringify(row[k]))) setTimeout(refreshBoard, 400);
+    });
     return off;
   }, [uid, refreshBoard]);
 
-  // Le tableau du groupe se rafraîchit quand l'app revient au premier plan, et toutes les 20 s quand elle est visible.
+  // Quand l'app est visible : la soirée (une toute petite réponse) toutes les 20 s, en filet de sécurité si le direct
+  // (Realtime, 200 connexions au plus sur l'offre gratuite) n'a pas pu s'ouvrir ; le tableau et les ligues toutes les 45 s ;
+  // tout d'un coup quand l'app revient au premier plan.
   useEffect(() => {
     if (!uid || !player) return;
-    const onVisible = () => { if (document.visibilityState === 'visible') { refreshBoard(); refreshLeagues(); backend.loadShow().then(setShow).catch(() => {}); } };
+    const pullShow = () => backend.loadShow().then((row) => {
+      const prev = showRef.current;
+      setShow(row);
+      if (prev && ['stage', 'top12', 'top5', 'podium'].some((k) => JSON.stringify(prev[k]) !== JSON.stringify(row[k]))) refreshBoard();
+    }).catch(() => {});
+    const onVisible = () => { if (document.visibilityState === 'visible') { refreshBoard(); refreshLeagues(); pullShow(); } };
     document.addEventListener('visibilitychange', onVisible);
-    const t = setInterval(() => { if (document.visibilityState === 'visible') { refreshBoard(); refreshLeagues(); } }, 20000);
+    const t = setInterval(() => {
+      if (document.visibilityState !== 'visible') return;
+      pullShow();
+      if (Date.now() - boardAt.current >= 44000) { refreshBoard(); refreshLeagues(); }
+    }, 20000);
     return () => { document.removeEventListener('visibilitychange', onVisible); clearInterval(t); };
   }, [uid, player, refreshBoard, refreshLeagues]);
 
@@ -136,8 +158,9 @@ export function GameProvider({ children }) {
         .then(() => {
           if (jobs.current[key] !== job) return;
           setSaving((s) => ({ ...s, [key]: 'saved' }));
+          // Après un choix, le tableau suit (compteurs du groupe), sans le recharger plus d'une fois toutes les 15 s.
           clearTimeout(boardSoon.current);
-          boardSoon.current = setTimeout(refreshBoard, 1500);
+          boardSoon.current = setTimeout(refreshBoard, Math.max(1500, 15000 - (Date.now() - boardAt.current)));
         })
         .catch((e) => {
           if (jobs.current[key] !== job) return;
