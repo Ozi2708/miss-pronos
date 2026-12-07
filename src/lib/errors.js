@@ -26,6 +26,8 @@ export function explain(error) {
   if (/email not confirmed/i.test(raw)) return 'Ton adresse n’est pas encore confirmée : ouvre le lien reçu par e-mail (regarde dans les indésirables).';
   if (/already registered|already been registered/i.test(raw)) return 'Ce compte existe déjà : connecte-toi.';
   if (/password should be|weak password|at least 6/i.test(raw)) return 'Choisis un mot de passe d’au moins 8 caractères.';
+  if (/same_password|different from the old password|should be different/i.test(raw) || error?.code === 'same_password') return 'C’est déjà ton mot de passe : il est bon tel quel.';
+  if (/reauthentication/i.test(raw) || error?.code === 'reauthentication_needed') return 'Pour changer ton mot de passe, reconnecte-toi d’abord avec un lien par e-mail, puis recommence.';
   // Limite d'e-mails de connexion pour toute l'appli (par heure, pas par personne) : inutile de réessayer tout de suite.
   if (/email rate limit|over_email_send_rate_limit/i.test(raw) || error?.code === 'over_email_send_rate_limit') {
     return 'Trop d’e-mails de connexion envoyés cette heure-ci, pour tout le monde. Inutile de réessayer tout de suite : si tu as un mot de passe, utilise l’onglet « Mot de passe », sinon réessaie dans une heure.';

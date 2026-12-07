@@ -17,6 +17,7 @@ import { LesMiss } from './screens/LesMiss.jsx';
 import { Classement } from './screens/Classement.jsx';
 import { Regie } from './screens/Regie.jsx';
 import { ProfileSheet } from './screens/Profile.jsx';
+import { InstallSheet, PasswordSheet } from './components/InstallSheet.jsx';
 import { Ligues, Ligue, InviteSheet } from './screens/Ligues.jsx';
 
 const TABS = [
@@ -61,6 +62,7 @@ function Shell() {
   const { page, sub, path } = useRoute();
   const [intro, setIntro] = useState(false);
   const [profile, setProfile] = useState(false);
+  const [panel, setPanel] = useState(null); // 'install' (comment installer) ou 'password' (mon mot de passe)
 
   // L'intro « Comment ça marche ? » : d'office à la première arrivée dans le groupe, puis depuis l'accueil.
   useEffect(() => {
@@ -81,6 +83,7 @@ function Shell() {
   const tab = page === '' ? '/' : '/' + page;
   const openIntro = () => setIntro(true);
   const openProfile = () => setProfile(true);
+  const openInstall = () => setPanel('install');
   let screen;
   if (page === 'pronos') screen = <Pronos />;
   else if (page === 'live') screen = <Live pick={sub} />;
@@ -89,7 +92,7 @@ function Shell() {
   else if (page === 'classement') screen = <Classement />;
   else if (page === 'regie' && g.isAdmin) screen = <Regie />;
   else if (page === 'ligues') screen = sub ? <Ligue id={sub} /> : <Ligues />;
-  else screen = <Home openIntro={openIntro} openProfile={openProfile} />;
+  else screen = <Home openIntro={openIntro} openProfile={openProfile} openInstall={openInstall} />;
   const root = document.getElementById('root');
   const tabs = TABS.map((t) => (t.id === '/live' ? { ...t, live: g.stage >= 0 && g.stage < 3 } : t));
 
@@ -99,7 +102,9 @@ function Shell() {
         <div key={path} data-screen-label={tab} style={{ position: 'absolute', inset: 0 }}>{screen}</div>
         <div className="tabs"><TabBar items={tabs} active={page === 'ligues' ? '/classement' : TABS.some((t) => t.id === tab) ? tab : '/'} onChange={goTab} /></div>
       </div>
-      {profile && createPortal(<ProfileSheet onClose={() => setProfile(false)} openIntro={openIntro} />, root)}
+      {profile && createPortal(<ProfileSheet onClose={() => setProfile(false)} openIntro={openIntro} openInstall={openInstall} openPassword={() => setPanel('password')} />, root)}
+      {panel === 'install' && createPortal(<InstallSheet onClose={() => setPanel(null)} />, root)}
+      {panel === 'password' && createPortal(<PasswordSheet onClose={() => setPanel(null)} />, root)}
       {g.invite && !intro && <InviteSheet />}
       {intro && createPortal(<IntroVideo src={INTRO.src} poster={INTRO.poster} onClose={closeIntro} ctaLabel={g.pronoOpen ? 'Faire mes pronos' : 'Aller au Live'} />, root)}
     </>

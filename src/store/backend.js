@@ -19,6 +19,8 @@ const cloud = {
     if (data.user && !data.user.identities?.length) throw new Error('already registered');
     return { needsConfirmation: !data.session };
   },
+  /** Choisir ou changer son mot de passe (utile sur iPhone : l'app installée ne partage pas la connexion de Safari). */
+  async setPassword(password) { must(await supabase.auth.updateUser({ password })); },
   async signOut() { await supabase.auth.signOut(); },
 
   async loadProfile(uid) { return must(await supabase.from('profiles').select('pseudo, avatar_url, role').eq('id', uid).maybeSingle()); },

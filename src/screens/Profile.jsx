@@ -7,7 +7,7 @@ import { navigate } from '../lib/nav.js';
 import { useFeedback } from '../components/feedback.jsx';
 import { explain } from '../lib/errors.js';
 
-export function ProfileSheet({ onClose, openIntro }) {
+export function ProfileSheet({ onClose, openIntro, openInstall, openPassword }) {
   const g = useGame();
   const { toast, confirm } = useFeedback();
   const install = useInstall();
@@ -55,7 +55,8 @@ export function ProfileSheet({ onClose, openIntro }) {
             </div>}
         <div>
           {!install.installed && install.canPrompt && row('download-simple', 'Installer l’app', async () => { const r = await install.prompt(); if (r === 'accepted') toast('Miss Pronos est sur ton écran d’accueil'); }, 'Sur l’écran d’accueil, en plein écran')}
-          {!install.installed && !install.canPrompt && row('device-mobile', 'Installer l’app', () => toast('Dans Chrome : menu ⋮ puis « Ajouter à l’écran d’accueil »'), 'Depuis le menu de Chrome')}
+          {!install.installed && !install.canPrompt && row('device-mobile', 'Installer l’app', () => closeThen(openInstall), install.kind.startsWith('ios') ? 'Sur iPhone : les étapes dans Safari' : 'Sur l’écran d’accueil, en plein écran')}
+          {row('key', 'Mon mot de passe', () => closeThen(openPassword), 'Pour te connecter sans e-mail, utile dans l’app iPhone')}
           {row('users-three', 'Mes ligues', () => navigate('/ligues'), g.leagues.length ? g.leagues.length + ' ligue' + (g.leagues.length > 1 ? 's' : '') + ' · créer, rejoindre, gérer' : 'Joue contre tes proches')}
           {row('play-circle', 'Revoir « Comment ça marche ? »', () => closeThen(openIntro))}
           {g.isAdmin && row('broadcast', 'Régie de la soirée', () => navigate('/regie'), 'Lancer le show, publier les résultats')}

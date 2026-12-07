@@ -58,6 +58,7 @@ export const localBackend = {
   async signInPassword(email) { db.session = { user: { id: ME, email } }; persist(); authListeners.forEach((l) => l(db.session)); },
   async signUp(email) { await localBackend.signInPassword(email); return { needsConfirmation: false }; },
   async signOut() { db.session = null; persist(); authListeners.forEach((l) => l(null)); },
+  async setPassword(password) { if (!db.session) fail('AUTH_REQUIRED'); if (String(password).length < 8) throw new Error('weak password'); db.hasPassword = true; persist(); return wait(); },
 
   async loadProfile() { return wait({ pseudo: null, avatar_url: null, role: 'admin' }); },
   async loadPlayer() { return wait(db.player); },

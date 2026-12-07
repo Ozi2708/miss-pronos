@@ -4,10 +4,15 @@ import { Button, SegmentedControl, TextField, Card, Icon, MissPortrait } from '.
 import { useGame } from '../store/game-store.jsx';
 import { explain } from '../lib/errors.js';
 import { Screen, Wordmark, Eyebrow } from '../components/shared.jsx';
+import { isIOS, isStandalone } from '../lib/install.js';
+
+// App installée sur iPhone : elle ne partage pas la connexion de Safari, et un lien reçu par e-mail s'ouvre dans Safari.
+// On s'y connecte donc par mot de passe.
+const iosApp = typeof window !== 'undefined' && isIOS() && isStandalone();
 
 export function Auth() {
   const g = useGame();
-  const [mode, setMode] = useState('link');
+  const [mode, setMode] = useState(iosApp ? 'password' : 'link');
   const [signup, setSignup] = useState(false);
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
@@ -54,13 +59,14 @@ export function Auth() {
               <Icon name="envelope-simple-open" size={26} color="var(--or-300)" />
               <div style={{ display: 'flex', flexDirection: 'column', gap: 6 }}>
                 <div style={{ font: 'var(--text-h3)' }}>Regarde ta boîte mail</div>
-                <div className="muted">Un lien de connexion est parti vers {sent}. Ouvre-le sur ce téléphone. Pense aux indésirables.</div>
+                <div className="muted">Un lien de connexion est parti vers {sent}. Ouvre-le sur ce téléphone. Pense aux indésirables.{iosApp && ' Sur iPhone, il s’ouvrira dans Safari : choisis-y un mot de passe (Profil → Mon mot de passe), puis reviens dans l’app pour t’y connecter avec.'}</div>
                 <div><Button variant="ghost" size="sm" icon="arrow-left" onClick={() => setSent(null)}>Changer d’adresse</Button></div>
               </div>
             </div>
           </Card>
         ) : (
           <form onSubmit={submit} noValidate style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+            {iosApp && <div className="faint" style={{ display: 'flex', gap: 8 }}><Icon name="device-mobile" size={16} color="var(--or-300)" style={{ marginTop: 1, flexShrink: 0 }} />Dans l’app installée, connecte-toi avec ton mot de passe. Pas encore de mot de passe ? « Créer un compte » si tu es nouveau, sinon demande un lien : il s’ouvrira dans Safari, où tu pourras en choisir un.</div>}
             <SegmentedControl value={mode} onChange={(v) => { setMode(v); setError(null); }} options={[{ value: 'link', label: 'Lien par e-mail' }, { value: 'password', label: 'Mot de passe' }]} />
             <TextField label="E-mail" type="email" name="email" autoComplete="email" inputMode="email" icon="envelope-simple" value={email} onChange={setEmail} placeholder="toi@exemple.fr" />
             {mode === 'password' && <TextField label="Mot de passe" type="password" name="password" autoComplete={signup ? 'new-password' : 'current-password'} icon="lock-simple" value={password} onChange={setPassword} hint={signup ? '8 caractères minimum.' : undefined} />}

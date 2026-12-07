@@ -4,8 +4,9 @@ import { goTab, navigate } from '../lib/nav.js';
 import { Screen, Wordmark, Eyebrow, showDate, ordinal } from '../components/shared.jsx';
 import { MAX, STAGES, standings, isReady } from '../game.js';
 import { useMissSheet } from '../components/MissSheet.jsx';
+import { InstallCard } from '../components/InstallSheet.jsx';
 
-export function Home({ openIntro, openProfile }) {
+export function Home({ openIntro, openProfile, openInstall }) {
   const g = useGame();
   const { stage, players, R, mine } = g;
   const n12 = mine.prono.top12.length, n3 = mine.prono.top3.filter(Boolean).length;
@@ -81,6 +82,7 @@ export function Home({ openIntro, openProfile }) {
             <div className="muted">Tu finis {ordinal(me.rank)} avec {me.total} pts. Le palmarès du groupe t’attend.</div>
           </Card>
         )}
+        <InstallCard onGuide={openInstall} />
         {stage < 0 && <Card onClick={() => goTab('/duel')} style={{ display: 'flex', alignItems: 'center', gap: 14 }}>
           <div style={{ width: 48, height: 48, borderRadius: 14, background: 'rgba(235,179,194,.14)', color: 'var(--poudre-400)', display: 'flex', alignItems: 'center', justifyContent: 'center' }}><Icon name="cards" size={26} /></div>
           <div style={{ flex: 1 }}><div style={{ font: 'var(--text-h3)' }}>Tu hésites ?</div><div style={{ font: 'var(--text-small)', color: 'var(--text-on-dark-2)' }}>Fais des duels, on construit ton classement.</div></div>

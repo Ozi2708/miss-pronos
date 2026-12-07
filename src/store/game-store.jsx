@@ -162,6 +162,7 @@ export function GameProvider({ children }) {
     async signInPassword(email, password) { await backend.signInPassword(email, password); },
     async signUp(email, password) { return backend.signUp(email, password, window.location.origin + '/'); },
     async signOut() { await backend.signOut(); setSession(null); },
+    setPassword: (password) => backend.setPassword(password),
     async join(pseudo) { const pl = await backend.join(pseudo); setPlayer(pl); await load(); },
     async rename(pseudo) { await backend.rename(pseudo); setPlayer((p) => ({ ...p, pseudo })); },
     async leave() { await backend.leave(uid); setPlayer(null); setMine(null); setBoard(null); setLeagues(null); },
