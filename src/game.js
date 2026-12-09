@@ -9,11 +9,18 @@ export const PHASES = [{ id: 'avant', label: 'Avant le show', live: false }].con
 export const ROUNDS = [null, 'Annonce du Top 12', 'Annonce du Top 5', 'Couronnement'];
 export const PODIUM_LABELS = ['Miss France 2027', '1re dauphine', '2e dauphine', '3e dauphine', '4e dauphine'];
 export const TOP3_LABELS = PODIUM_LABELS.slice(0, 3);
-export const BAREME = { prono: { top12: 10, mf: 50, dauphine: 20 }, live: { top12: 5, top5: 10, mf: 30, rang: 10 } };
-export const PRONO_MAX = 12 * 10 + 50 + 2 * 20;            // 210
-export const LIVE_MAX = 12 * 5 + 5 * 10 + 30 + 4 * 10;     // 180
-export const MAX = PRONO_MAX + LIVE_MAX;                    // 390
-export const AT_STAKE = [null, 12 * 10 + 12 * 5, 5 * 10, 50 + 40 + 70]; // points en jeu à chaque annonce : 180, 50, 160
+// Barème (9 décembre 2026, choix de Val) : 30 % des points avant le show, 70 % pendant.
+export const BAREME = { prono: { top12: 5, mf: 50, dauphine: 20 }, live: { top12: 10, top5: 20, mf: 50, rang: 20 } };
+const B0 = BAREME;
+/** Le maximum de chaque vote : prono Top 12, prono Top 3, revote Top 12, revote Top 5, podium du live. */
+export const MAXES = { p12: 12 * B0.prono.top12, p3: B0.prono.mf + 2 * B0.prono.dauphine, l12: 12 * B0.live.top12, l5: 5 * B0.live.top5, pod: B0.live.mf + 4 * B0.live.rang };
+export const PRONO_MAX = MAXES.p12 + MAXES.p3;              // 60 + 90 = 150 (30 %)
+export const LIVE_MAX = MAXES.l12 + MAXES.l5 + MAXES.pod;   // 120 + 100 + 130 = 350 (70 %)
+export const MAX = PRONO_MAX + LIVE_MAX;                    // 500
+export const AT_STAKE = [null, MAXES.p12 + MAXES.l12, MAXES.l5, MAXES.p3 + MAXES.pod]; // points en jeu à chaque annonce : 180, 100, 220
+/** Les trois façons de lire le classement : tout, les pronos d'avant-show, les revotes du live. */
+export const PARTS = [{ value: 'all', label: 'Combiné' }, { value: 'prono', label: 'Avant' }, { value: 'live', label: 'Pendant' }];
+export const partMax = (part) => (part === 'prono' ? PRONO_MAX : part === 'live' ? LIVE_MAX : MAX);
 
 const EMPTY3 = [null, null, null];
 const EMPTY5 = [null, null, null, null, null];
@@ -45,32 +52,36 @@ export function lines(p, s, R) {
   const podOk = (L.podium || EMPTY5).map((id, i) => !!id && pod[i] === id);
   const exact = podOk.filter(Boolean).length;
   return [
-    { key: 'p12', group: 'prono', label: 'Prono · Top 12', round: 1, done: s >= 1, hits: hitsIn(p12, R.top12), of: 12, picked: p12.length, pts: hitsIn(p12, R.top12) * B.prono.top12, max: 120,
+    { key: 'p12', group: 'prono', label: 'Prono · Top 12', round: 1, done: s >= 1, hits: hitsIn(p12, R.top12), of: 12, picked: p12.length, pts: hitsIn(p12, R.top12) * B.prono.top12, max: MAXES.p12,
       left: s >= 1 ? 0 : (s < 0 ? 12 : p12.length) * B.prono.top12, detail: s >= 1 ? hitsIn(p12, R.top12) + '/12 trouvées' + (p12.length < 12 ? ' · ' + p12.length + ' choisies' : '') : p12.length + '/12 choisies' },
-    { key: 'l12', group: 'live', label: 'Revote · Top 12', round: 1, done: s >= 1, hits: hitsIn(L.top12, R.top12), of: 12, pts: hitsIn(L.top12, R.top12) * B.live.top12, max: 60,
-      left: s >= 1 ? 0 : 60, detail: s >= 1 ? hitsIn(L.top12, R.top12) + '/12 trouvées' : 'ouvert jusqu’à l’annonce' },
-    { key: 'l5', group: 'live', label: 'Revote · Top 5', round: 2, done: s >= 2, hits: hitsIn(L.top5, R.top5), of: 5, pts: hitsIn(L.top5, R.top5) * B.live.top5, max: 50,
-      left: s >= 2 ? 0 : 50, detail: s >= 2 ? hitsIn(L.top5, R.top5) + '/5 trouvées' : s >= 1 ? 'ouvert jusqu’à l’annonce' : 's’ouvre au Top 12' },
-    { key: 'p3', group: 'prono', label: 'Prono · Top 3', round: 3, done: s >= 3, hits: (mfOk ? 1 : 0) + (d1 ? 1 : 0) + (d2 ? 1 : 0), of: 3, pts: (mfOk ? B.prono.mf : 0) + (d1 ? B.prono.dauphine : 0) + (d2 ? B.prono.dauphine : 0), max: 90,
+    { key: 'l12', group: 'live', label: 'Revote · Top 12', round: 1, done: s >= 1, hits: hitsIn(L.top12, R.top12), of: 12, pts: hitsIn(L.top12, R.top12) * B.live.top12, max: MAXES.l12,
+      left: s >= 1 ? 0 : MAXES.l12, detail: s >= 1 ? hitsIn(L.top12, R.top12) + '/12 trouvées' : 'ouvert jusqu’à l’annonce' },
+    { key: 'l5', group: 'live', label: 'Revote · Top 5', round: 2, done: s >= 2, hits: hitsIn(L.top5, R.top5), of: 5, pts: hitsIn(L.top5, R.top5) * B.live.top5, max: MAXES.l5,
+      left: s >= 2 ? 0 : MAXES.l5, detail: s >= 2 ? hitsIn(L.top5, R.top5) + '/5 trouvées' : s >= 1 ? 'ouvert jusqu’à l’annonce' : 's’ouvre au Top 12' },
+    { key: 'p3', group: 'prono', label: 'Prono · Top 3', round: 3, done: s >= 3, hits: (mfOk ? 1 : 0) + (d1 ? 1 : 0) + (d2 ? 1 : 0), of: 3, pts: (mfOk ? B.prono.mf : 0) + (d1 ? B.prono.dauphine : 0) + (d2 ? B.prono.dauphine : 0), max: MAXES.p3,
       left: s >= 3 ? 0 : (s < 0 || alive(p3[0]) ? B.prono.mf : 0) + (s < 0 || alive(p3[1]) ? B.prono.dauphine : 0) + (s < 0 || alive(p3[2]) ? B.prono.dauphine : 0),
       detail: s >= 3 ? 'Miss France ' + (mfOk ? '✓' : '✗') + ' · 1re ' + (d1 ? '✓' : '✗') + ' · 2e ' + (d2 ? '✓' : '✗') : p3.filter(Boolean).length + '/3 choisies' + (known && p3[0] && !alive(p3[0]) ? ' · sa Miss France est éliminée' : '') },
-    { key: 'pod', group: 'live', label: 'Revote · podium', round: 3, done: s >= 3, hits: exact, of: 5, pts: (podOk[0] ? B.live.mf : 0) + podOk.slice(1).filter(Boolean).length * B.live.rang, max: 70,
-      left: s >= 3 ? 0 : 70, detail: s >= 3 ? exact + (exact > 1 ? ' places exactes' : ' place exacte') : s >= 2 ? 'ouvert jusqu’au verdict' : 's’ouvre au Top 5' },
+    { key: 'pod', group: 'live', label: 'Revote · podium', round: 3, done: s >= 3, hits: exact, of: 5, pts: (podOk[0] ? B.live.mf : 0) + podOk.slice(1).filter(Boolean).length * B.live.rang, max: MAXES.pod,
+      left: s >= 3 ? 0 : MAXES.pod, detail: s >= 3 ? exact + (exact > 1 ? ' places exactes' : ' place exacte') : s >= 2 ? 'ouvert jusqu’au verdict' : 's’ouvre au Top 5' },
   ];
 }
 
-export function score(p, s, R) {
+/** Points d'un joueur à une étape. `part` : 'all' (combiné), 'prono' (avant le show) ou 'live' (pendant). */
+export function score(p, s, R, part = 'all') {
   const L = lines(p, s, R);
-  const total = L.filter((l) => l.done).reduce((a, l) => a + l.pts, 0);
-  const left = L.reduce((a, l) => a + l.left, 0);
-  return { total, left, lines: L, mfProno: L[3].done && !!(p.prono.top3 || [])[0] && p.prono.top3[0] === R.podium[0], p12: L[0].done ? L[0].hits : 0, exact: L[4].done ? L[4].hits : 0 };
+  const inPart = (l) => part === 'all' || l.group === part;
+  const sum = (f) => L.filter((l) => l.done && f(l)).reduce((a, l) => a + l.pts, 0);
+  const total = sum(inPart);
+  const left = L.filter(inPart).reduce((a, l) => a + l.left, 0);
+  return { total, left, avant: sum((l) => l.group === 'prono'), pendant: sum((l) => l.group === 'live'), lines: L, mfProno: L[3].done && !!(p.prono.top3 || [])[0] && p.prono.top3[0] === R.podium[0], p12: L[0].done ? L[0].hits : 0, exact: L[4].done ? L[4].hits : 0 };
 }
 
 // Classement à une étape, avec départage : 1. Miss France trouvée en prono, 2. Miss du Top 12 trouvées en prono, 3. places exactes du podium live.
-export function standings(players, s, R) {
-  const ps = players.map((p) => ({ ...p, ...score(p, s, R) }));
+// `part` classe sur les points d'avant le show ('prono'), du live ('live') ou des deux ('all'), avec le départage de cette partie.
+export function standings(players, s, R, part = 'all') {
+  const ps = players.map((p) => ({ ...p, ...score(p, s, R, part) }));
   if (!ps.length) return ps;
-  const key = (x) => [x.total, x.mfProno ? 1 : 0, x.p12, x.exact];
+  const key = (x) => (part === 'live' ? [x.total, x.exact] : part === 'prono' ? [x.total, x.mfProno ? 1 : 0, x.p12] : [x.total, x.mfProno ? 1 : 0, x.p12, x.exact]);
   const cmp = (a, b) => { const ka = key(a), kb = key(b); for (let i = 0; i < ka.length; i++) if (ka[i] !== kb[i]) return kb[i] - ka[i]; return a.me ? -1 : b.me ? 1 : a.name.localeCompare(b.name, 'fr'); };
   ps.sort(cmp);
   ps.forEach((x) => { x.rank = 1 + ps.filter((y) => cmp(y, x) < 0 && key(y).join() !== key(x).join()).length; });
@@ -82,18 +93,19 @@ export function standings(players, s, R) {
     x.gapDown = i < ps.length - 1 ? x.total - ps[i + 1].total : null;
   });
   if (s >= 2) {
-    const prev = standings(players, s - 1, R);
+    const prev = standings(players, s - 1, R, part);
     ps.forEach((x) => { const o = prev.find((y) => y.id === x.id); x.move = o.rank - x.rank; x.prevRank = o.rank; x.gained = x.total - o.total; });
   } else ps.forEach((x) => { x.move = 0; x.gained = x.total; });
   return ps;
 }
 
 // Pourquoi deux joueurs à égalité de points ne sont pas au même rang.
-export function tieNote(a, b) {
+export function tieNote(a, b, part = 'all') {
   if (a.total !== b.total) return null;
+  if (part === 'live') return a.exact !== b.exact ? 'plus de places exactes sur le podium du live' : 'ex aequo';
   if (a.mfProno !== b.mfProno) return (a.mfProno ? a.name : b.name) + ' avait trouvé Miss France dès l’avant-show';
   if (a.p12 !== b.p12) return 'plus de Miss du Top 12 trouvées en prono (' + Math.max(a.p12, b.p12) + ' contre ' + Math.min(a.p12, b.p12) + ')';
-  if (a.exact !== b.exact) return 'plus de places exactes sur le podium du live';
+  if (part !== 'prono' && a.exact !== b.exact) return 'plus de places exactes sur le podium du live';
   return 'ex aequo';
 }
 

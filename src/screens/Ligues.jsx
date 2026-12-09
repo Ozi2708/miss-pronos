@@ -259,7 +259,7 @@ export function Ligue({ id }) {
               <Avatar name={nameOf(m.id)} src={p?.avatar} size={38} crown={stage >= 1 && x?.rank === 1} />
               <div style={{ flex: 1, minWidth: 0 }}>
                 <div style={{ font: '700 15px/1.2 var(--font-ui)', whiteSpace: 'nowrap', overflow: 'hidden', textOverflow: 'ellipsis' }}>{nameOf(m.id)}{me ? ' · toi' : ''}</div>
-                <div className="faint" style={{ marginTop: 3 }}>{!p ? 'Vient d’arriver' : stage >= 1 && x ? ordinal(x.rank) + ' · ' + x.total + ' pts' : 'Top 12 : ' + p.now.top12 + '/12 · Top 3 : ' + p.now.top3 + '/3'}</div>
+                <div className="faint" style={{ marginTop: 3 }}>{!p ? 'Vient d’arriver' : stage >= 1 && x ? ordinal(x.rank) + ' · ' + x.total + ' pts · avant ' + x.avant + ' · pendant ' + x.pendant : 'Top 12 : ' + p.now.top12 + '/12 · Top 3 : ' + p.now.top3 + '/3'}</div>
               </div>
               {ROLE[m.role] && <Badge tone={m.role === 'owner' ? 'gold' : 'neutral'}>{ROLE[m.role]}</Badge>}
               {canAct ? <IconButton icon="dots-three-vertical" label={'Gérer ' + nameOf(m.id)} size={48} onClick={() => setSheet({ kind: 'member', id: m.id })} /> : <span style={{ width: 8 }} />}

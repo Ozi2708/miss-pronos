@@ -13,11 +13,33 @@ const perfect = normPlayer({ id: 'a', name: 'Alice', prono: { top12: R.top12, to
 const blank = normPlayer({ id: 'b', name: 'Bruno', prono: null, live: null });
 const half = normPlayer({ id: 'c', name: 'Chloé', me: true, prono: { top12: R.top12.slice(0, 6).concat(['picardie', 'lorraine', 'limousin', 'auvergne', 'corse', 'mayotte'].slice(0, 6)), top3: ['tahiti', 'guadeloupe', 'provence'] }, live: { top12: R.top12.slice(0, 10), top5: ['tahiti', 'guadeloupe', 'corse'], podium: ['tahiti', 'guadeloupe', 'provence', null, null] } });
 
-test('le barème fait 390 points, en trois annonces', () => {
-  assert.equal(PRONO_MAX, 210);
-  assert.equal(LIVE_MAX, 180);
-  assert.equal(MAX, 390);
+test('le barème fait 500 points : 30 % avant le show, 70 % pendant, en trois annonces', () => {
+  assert.equal(PRONO_MAX, 150);
+  assert.equal(LIVE_MAX, 350);
+  assert.equal(MAX, 500);
+  assert.equal(PRONO_MAX / MAX, 0.3);
+  assert.deepEqual(AT_STAKE.slice(1), [180, 100, 220]);
   assert.equal(AT_STAKE[1] + AT_STAKE[2] + AT_STAKE[3], MAX);
+});
+
+test('points avant, pendant et combinés', () => {
+  assert.equal(score(perfect, 3, R, 'prono').total, PRONO_MAX);
+  assert.equal(score(perfect, 3, R, 'live').total, LIVE_MAX);
+  assert.equal(score(half, 3, R, 'prono').total, 55);   // 7 Miss du Top 12 (35) + 2e dauphine (20)
+  assert.equal(score(half, 3, R, 'live').total, 160);   // 10 Miss du Top 12 (100) + 2 finalistes (40) + 2e dauphine au podium (20)
+  assert.equal(score(half, 3, R).total, 215);
+  const s = score(half, 3, R);
+  assert.equal(s.avant + s.pendant, s.total);
+  // le classement garde les pronos du joueur (les points ne les écrasent pas)
+  const row = standings([half], 3, R)[0];
+  assert.deepEqual(row.prono.top3, ['tahiti', 'guadeloupe', 'provence']);
+  assert.equal(row.live.podium[0], 'tahiti');
+  assert.equal(row.avant, 55);
+  assert.equal(row.pendant, 160);
+  assert.equal(score(half, 1, R, 'live').left, 100 + 130);
+  const pronoFirst = normPlayer({ id: 'e', name: 'Emma', prono: { top12: R.top12, top3: R.podium.slice(0, 3) }, live: null });
+  assert.deepEqual(standings([half, pronoFirst], 3, R, 'prono').map((x) => x.id), ['e', 'c']);
+  assert.deepEqual(standings([half, pronoFirst], 3, R, 'live').map((x) => x.id), ['c', 'e']);
 });
 
 test('un joueur parfait marque tout, un joueur vide rien', () => {
@@ -29,7 +51,7 @@ test('un joueur parfait marque tout, un joueur vide rien', () => {
 
 test('les points tombent à chaque annonce', () => {
   assert.equal(score(perfect, 1, R).total, 180);
-  assert.equal(score(perfect, 2, R).total, 230);
+  assert.equal(score(perfect, 2, R).total, 280);
   assert.equal(score(perfect, 0, R).total, 0);
 });
 
@@ -37,7 +59,7 @@ test('les choix masqués (null) comptent comme vides', () => {
   const p = normPlayer({ id: 'x', name: 'X', prono: { top12: R.top12, top3: [null, null, null] }, live: { top12: null, top5: null, podium: null } });
   assert.deepEqual(p.live.top5, []);
   assert.equal(p.live.podium.length, 5);
-  assert.equal(score(p, 1, R).total, 120);
+  assert.equal(score(p, 1, R).total, 60);
 });
 
 test('classement, rangs et égalités', () => {

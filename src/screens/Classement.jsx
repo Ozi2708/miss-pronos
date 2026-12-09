@@ -16,7 +16,7 @@ import { LeagueChips, useShareLeague } from './Ligues.jsx';
 import { useFiches, cultureLabel, frDate } from '../lib/fiches.js';
 
 const CultureQuiz = lazy(() => import('../components/CultureQuiz.jsx'));
-import { PHASES, ROUNDS, MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, BAREME, standings, tieNote, round, favorites, status, trophies, lines, isReady } from '../game.js';
+import { PHASES, ROUNDS, MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, BAREME, MAXES, PARTS, partMax, standings, tieNote, round, favorites, status, trophies, lines, isReady } from '../game.js';
 
 export function Classement() {
   const g = useGame();
@@ -63,16 +63,21 @@ export function Classement() {
 // Mémoire de ce qui a déjà été vu (entre deux visites de l'onglet), par classement (groupe ou ligue) :
 // on ne rejoue que ce qui change vraiment, pas un simple changement de ligue.
 const clSeenBy = {};
+// Points affichés : combinés, d'avant le show ou du live (gardé entre deux visites de l'onglet).
+const clPart = { v: 'all' };
 function ClJoueurs({ open, bareme }) {
   const g = useGame();
-  const clSeen = (clSeenBy[g.league?.id || 'all'] ||= { leader: undefined, podium: undefined, final: false });
   const { stage, players, R } = g;
+  const [partPick, setPartPick] = useState(clPart.v);
+  const setPart = (v) => { clPart.v = v; setPartPick(v); };
+  const P = stage >= 1 ? partPick : 'all';
+  const clSeen = (clSeenBy[(g.league?.id || 'all') + ':' + P] ||= { leader: undefined, podium: undefined, final: false });
   const { toast } = useFeedback();
   const [nudged, setNudged] = useState({});
   const listRef = useRef(null);
   useFlip(listRef, stage);
   const pad = { padding: '0 var(--gutter)' };
-  const table = standings(players, Math.max(stage, 0), R);
+  const table = standings(players, Math.max(stage, 0), R, P);
   const when = showDate(g.show?.locks_at);
   useEffect(() => {
     if (stage < 0) { clSeen.leader = 'none'; clSeen.podium = ''; return; }
@@ -92,7 +97,7 @@ function ClJoueurs({ open, bareme }) {
     return <div style={{ ...pad, display: 'flex', flexDirection: 'column', gap: 16 }}>
       <Card tone="glow">
         <div style={{ font: '500 36px/1.05 var(--font-display)', margin: '2px 0 8px' }}>{MAX} pts <i style={{ color: 'var(--or-300)' }}>en jeu</i></div>
-        <div className="muted" style={{ marginBottom: 14 }}>{when.day} à {when.time}. Pronos d’avant-show : {PRONO_MAX} pts · revotes en direct : {LIVE_MAX} pts. Le classement s’allume à l’annonce du Top 12.</div>
+        <div className="muted" style={{ marginBottom: 14 }}>{when.day} à {when.time}. Pronos d’avant-show : {PRONO_MAX} pts (30 %) · revotes pendant le show : {LIVE_MAX} pts (70 %). Le classement s’allume à l’annonce du Top 12.</div>
         <Button variant="secondary" size="sm" icon="info" onClick={bareme}>Comment on compte les points</Button>
       </Card>
       <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}><Eyebrow>Les invitations</Eyebrow><span style={{ marginLeft: 'auto', font: 'var(--text-mono)', color: 'var(--text-on-dark-3)' }}>{ready}/{players.length} complètes</span></div>
@@ -113,7 +118,7 @@ function ClJoueurs({ open, bareme }) {
         })}
       </div>
       {players.length < 2 && <div className="faint">Tu es seul·e pour l’instant : invite {g.league ? 'tes proches' : 'le groupe'} avec le bouton en haut à droite.</div>}
-      <div className="faint">Les pronos ferment à {when.time}. Une invitation incomplète marque moins : chaque Miss manquante au Top 12, c’est 10 pts possibles en moins.</div>
+      <div className="faint">Les pronos ferment à {when.time}. Une invitation incomplète marque moins : chaque Miss manquante au Top 12, c’est {BAREME.prono.top12} pts possibles en moins.</div>
     </div>;
   }
 
@@ -125,23 +130,30 @@ function ClJoueurs({ open, bareme }) {
   const finalBurst = stage === 3 && !clSeen.final;
   const live = stage >= 1 && stage < 3;
   const ties = [];
-  table.forEach((x, i) => { const y = table[i + 1]; if (y && x.total === y.total && stage >= 1) ties.push([x, y, tieNote(x, y)]); });
+  table.forEach((x, i) => { const y = table[i + 1]; if (y && x.total === y.total && stage >= 1) ties.push([x, y, tieNote(x, y, P)]); });
+  const split = (x) => 'Avant ' + x.avant + ' · pendant ' + x.pendant;
   const detail = (x) => {
     if (stage === 0) return x.prono.top12.length < 12 ? x.prono.top12.length + ' Miss en prono · encore ' + x.left + ' possibles' : 'Encore ' + x.left + ' pts possibles';
-    if (stage === 3) return 'Prono ' + x.lines[0].hits + '/12 · podium ' + x.lines[4].hits + '/5' + (x.mfProno ? ' · Miss France ✓' : '');
-    return '+' + x.gained + ' · encore ' + x.left + ' possibles';
+    if (stage === 3) return P === 'prono' ? 'Top 12 ' + x.lines[0].hits + '/12 · Top 3 ' + x.lines[3].hits + '/3' + (x.mfProno ? ' · Miss France ✓' : '')
+      : P === 'live' ? 'Top 12 ' + x.lines[1].hits + '/12 · Top 5 ' + x.lines[2].hits + '/5 · podium ' + x.lines[4].hits + '/5'
+      : split(x) + (x.mfProno ? ' · Miss France ✓' : '');
+    return P === 'all' ? split(x) + ' · encore ' + x.left : '+' + x.gained + ' · encore ' + x.left + ' possibles';
   };
   const sorted = stage === 0 ? table.slice().sort((a, b) => b.left - a.left || (a.me ? -1 : b.me ? 1 : a.name.localeCompare(b.name, 'fr'))) : table;
   const podium = table.length >= 3 ? [1, 0, 2] : table.map((_, i) => i);
 
   return <div style={{ display: 'flex', flexDirection: 'column', gap: 16 }}>
+    {stage >= 1 && <div style={{ ...pad, display: 'flex', flexDirection: 'column', gap: 8 }}>
+      <SegmentedControl value={P} onChange={setPart} options={PARTS} />
+      <div className="faint">{P === 'prono' ? 'Les pronos d’avant-show seulement : ' + PRONO_MAX + ' pts en jeu (30 %).' : P === 'live' ? 'Les revotes pendant le show seulement : ' + LIVE_MAX + ' pts en jeu (70 %).' : 'Avant + pendant le show : ' + MAX + ' pts en jeu.'}</div>
+    </div>}
     <div style={pad}>
       {stage === 0
         ? <Card tone="glow"><div style={{ font: '500 26px/1.15 var(--font-display)', marginBottom: 6 }}>Tout le monde à 0</div><div className="muted">Les pronos sont fermés. Premiers points à l’annonce du Top 12 : jusqu’à {AT_STAKE[1]} pts d’un coup (prono + revote).</div></Card>
         : <Card tone="glow" onClick={() => open(me.id)} style={{ display: 'flex', alignItems: 'center', gap: 16 }}>
             <div style={{ textAlign: 'center', minWidth: 64 }}><div key={me.rank} className="mp-fade" style={{ font: '500 44px/1 var(--font-display)', color: 'var(--or-300)' }}>{ordinal(me.rank)}</div><div className="faint" style={{ marginTop: 4 }}>sur {table.length}</div></div>
             <div style={{ flex: 1, minWidth: 0 }}>
-              <div style={{ font: '700 22px/1.2 var(--font-ui)', marginBottom: 4 }}><AnimatedNumber value={me.total} /> pts{stage === 3 ? <span style={{ font: 'var(--text-small)', color: 'var(--text-on-dark-3)' }}> · classement final</span> : null}</div>
+              <div style={{ font: '700 22px/1.2 var(--font-ui)', marginBottom: 4 }}><AnimatedNumber value={me.total} /> pts{P !== 'all' ? <span style={{ font: 'var(--text-small)', color: 'var(--text-on-dark-3)' }}> · {P === 'prono' ? 'avant le show' : 'pendant le show'}</span> : stage === 3 ? <span style={{ font: 'var(--text-small)', color: 'var(--text-on-dark-3)' }}> · classement final</span> : <span style={{ font: 'var(--text-small)', color: 'var(--text-on-dark-3)' }}> · avant {me.avant} · pendant {me.pendant}</span>}</div>
               <div className="muted">
                 {table.length < 2 ? 'Seul·e dans le groupe' : me.rank === 1 ? (me.gapDown ? me.gapDown + ' pts d’avance sur ' + second.name : 'Ex aequo avec ' + second.name) : (lead - me.total) + ' pts derrière ' + table[0].name}
                 {stage < 3 && <> · {me.inRace ? 'encore ' + me.left + ' pts possibles' : 'plus assez de points pour finir 1er'}</>}
@@ -171,7 +183,7 @@ function ClJoueurs({ open, bareme }) {
     </div>
     <div ref={listRef} style={{ position: 'relative', padding: '0 12px', display: 'flex', flexDirection: 'column', gap: 2, marginTop: -8 }}>
       {sorted.map((x) => <div key={x.id} data-flip={x.id}><PlayerRow crownPop={crownPop && x.rank === 1} rank={stage === 0 ? '–' : x.rank} name={x.name} avatar={x.avatar} me={x.me} points={x.total} delta={stage >= 2 ? x.move : 0}
-        detail={detail(x)} max={MAX} potential={stage < 3 ? x.left : 0} lead={live ? lead : null}
+        detail={detail(x)} max={partMax(P)} potential={stage < 3 ? x.left : 0} lead={live ? lead : null}
         tag={stage >= 1 && x.tieWith.length && table.filter((y) => y.rank === x.rank).length > 1 ? 'Ex aequo' : live && !x.inRace ? 'Hors course' : null}
         out={live && !x.inRace} onClick={() => open(x.id)} /></div>)}
     </div>
@@ -188,7 +200,7 @@ function ClSoiree() {
   const g = useGame();
   const { stage } = g;
   const upcoming = [1, 2, 3].filter((r) => r > stage);
-  const parts = { 1: 'Prono Top 12 (120) + revote Top 12 (60)', 2: 'Revote Top 5', 3: 'Prono Top 3 (90) + podium du live (70)' };
+  const parts = { 1: 'Prono Top 12 (' + MAXES.p12 + ') + revote Top 12 (' + MAXES.l12 + ')', 2: 'Revote Top 5', 3: 'Prono Top 3 (' + MAXES.p3 + ') + podium du live (' + MAXES.pod + ')' };
   return <div className="pad" style={{ display: 'flex', flexDirection: 'column', gap: 14 }}>
     {stage < 1 && <div className="muted">Les points tombent en trois fois, à chaque annonce. Le fil de la soirée se dessine dès le Top 12.</div>}
     {stage >= 1 && g.players.length > 1 && <ClRankTrail />}
@@ -451,6 +463,8 @@ function ClPlayer({ id }) {
           <span style={{ display: 'block', font: 'var(--text-mono)', color: 'var(--text-on-dark-3)', marginTop: 3 }}>/ {l.max}</span>
         </span>
       </div>)}
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0 0', font: '600 14px/1 var(--font-ui)', color: 'var(--text-on-dark-2)' }}><span>Avant le show</span><span>{pts(p.avant)} / {PRONO_MAX}</span></div>
+      <div style={{ display: 'flex', justifyContent: 'space-between', padding: '10px 0 0', font: '600 14px/1 var(--font-ui)', color: 'var(--text-on-dark-2)' }}><span>Pendant le show</span><span>{pts(p.pendant)} / {LIVE_MAX}</span></div>
       <div style={{ display: 'flex', justifyContent: 'space-between', padding: '12px 0 0', font: '700 15px/1 var(--font-ui)' }}><span>Total</span><span style={{ color: 'var(--or-300)' }}>{pts(p.total)} / {MAX}</span></div>
     </div>
     {p.me ? <>
@@ -479,16 +493,16 @@ function ClBareme() {
   const line = (a, b, c) => <div style={{ display: 'flex', alignItems: 'baseline', gap: 10, padding: '9px 0', borderBottom: '1px solid var(--line-dark)' }}><span style={{ flex: 1, font: 'var(--text-small)', color: 'var(--text-on-dark)' }}>{a}</span><span style={{ font: '700 14px/1 var(--font-ui)', color: 'var(--or-300)', whiteSpace: 'nowrap' }}>{b}</span><span style={{ width: 52, textAlign: 'right', font: 'var(--text-mono)', color: 'var(--text-on-dark-3)' }}>{c}</span></div>;
   return <div>
     <div style={{ font: '500 26px/1.1 var(--font-display)' }}>Comment on compte</div>
-    <div className="muted" style={{ marginTop: 6 }}>{MAX} pts en jeu par soirée. Les notes et les duels ne rapportent rien : ils t’aident à choisir.</div>
-    {sec('Avant le show · pronos, fermés au début de la cérémonie')}
-    {line('Top 12 : chaque Miss trouvée', '+' + B.prono.top12, '120 max')}
+    <div className="muted" style={{ marginTop: 6 }}>{MAX} pts en jeu par soirée : {PRONO_MAX} avant le show (30 %), {LIVE_MAX} pendant (70 %). Le classement se lit en combiné, avant ou pendant. Les notes et les duels ne rapportent rien : ils t’aident à choisir.</div>
+    {sec('Avant le show · ' + PRONO_MAX + ' pts · pronos, fermés au début de la cérémonie')}
+    {line('Top 12 : chaque Miss trouvée', '+' + B.prono.top12, MAXES.p12 + ' max')}
     {line('Miss France trouvée', '+' + B.prono.mf, '')}
-    {line('1re et 2e dauphine à la bonne place', '+' + B.prono.dauphine + ' chacune', '90 max')}
-    {sec('Pendant le show · revotes')}
-    {line('Top 12 : chaque Miss trouvée', '+' + B.live.top12, '60 max')}
-    {line('Top 5 : chaque finaliste trouvée', '+' + B.live.top5, '50 max')}
+    {line('1re et 2e dauphine à la bonne place', '+' + B.prono.dauphine + ' chacune', MAXES.p3 + ' max')}
+    {sec('Pendant le show · ' + LIVE_MAX + ' pts · revotes')}
+    {line('Top 12 : chaque Miss trouvée', '+' + B.live.top12, MAXES.l12 + ' max')}
+    {line('Top 5 : chaque finaliste trouvée', '+' + B.live.top5, MAXES.l5 + ' max')}
     {line('Podium : Miss France', '+' + B.live.mf, '')}
-    {line('Podium : chaque dauphine au bon rang', '+' + B.live.rang, '70 max')}
+    {line('Podium : chaque dauphine au bon rang', '+' + B.live.rang, MAXES.pod + ' max')}
     {sec('Quand tombent les points')}
     <div className="muted" style={{ lineHeight: 1.5 }}>Annonce du Top 12 : prono et revote du Top 12 ({AT_STAKE[1]} pts). Annonce du Top 5 : revote du Top 5 ({AT_STAKE[2]} pts). Couronnement : prono Top 3 et podium du live ({AT_STAKE[3]} pts).</div>
     {sec('En cas d’égalité')}
