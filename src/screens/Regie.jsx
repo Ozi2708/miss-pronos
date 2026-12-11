@@ -1,7 +1,7 @@
 // Régie de la soirée (admins du Grand Prono) : lancer le show, publier le Top 12, le Top 5 puis le podium.
 // Chaque publication arrive tout de suite sur les téléphones et ferme le vote correspondant. La base vérifie la cohérence.
 // Au début de chaque annonce, « Fermer les votes » verrouille le revote en cours le temps de saisir les résultats.
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { TopBar, Button, Card, StageRail, MissTile, RankSlot, MissPortrait, TextField, Icon, Badge } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
 import { back } from '../lib/nav.js';
@@ -13,15 +13,29 @@ import { PHASES, PODIUM_LABELS } from '../game.js';
 // <input type="datetime-local"> parle en heure locale du téléphone.
 const toLocalInput = (iso) => { const d = new Date(iso); const z = (n) => String(n).padStart(2, '0'); return d.getFullYear() + '-' + z(d.getMonth() + 1) + '-' + z(d.getDate()) + 'T' + z(d.getHours()) + ':' + z(d.getMinutes()); };
 
+// Saisie en cours gardée sur l'appareil : passer sur le Live (ou recharger) au milieu d'une annonce ne perd pas les Miss déjà touchées.
+// Elle ne vaut que pour l'étape où elle a été faite, et 6 h au plus.
+const DRAFT = 'mp-regie-saisie';
+const readDraft = (stage) => {
+  try {
+    const d = JSON.parse(localStorage.getItem(DRAFT) || 'null');
+    if (d && d.stage === stage && Date.now() - d.at < 6 * 3600e3) return d;
+    localStorage.removeItem(DRAFT);
+  } catch { /* rien */ }
+  return null;
+};
+
 export function Regie() {
   const g = useGame();
   const { toast, confirm } = useFeedback();
   const { show, stage, byId, label } = g;
   const [busy, setBusy] = useState(false);
-  const [d12, setD12] = useState(show.top12.length ? show.top12 : []);
-  const [d5, setD5] = useState(show.top5.length ? show.top5 : []);
-  const [dPod, setDPod] = useState(show.podium.length ? show.podium : [null, null, null, null, null]);
-  const [slot, setSlot] = useState(0);
+  const [draft] = useState(() => readDraft(stage));
+  const [d12, setD12] = useState(draft?.d12 || (show.top12.length ? show.top12 : []));
+  const [d5, setD5] = useState(draft?.d5 || (show.top5.length ? show.top5 : []));
+  const [dPod, setDPod] = useState(draft?.dPod || (show.podium.length ? show.podium : [null, null, null, null, null]));
+  const [slot, setSlot] = useState(draft?.slot ?? 0);
+  useEffect(() => { try { localStorage.setItem(DRAFT, JSON.stringify({ stage, d12, d5, dPod, slot, at: Date.now() })); } catch { /* rien */ } }, [stage, d12, d5, dPod, slot]);
   const [name, setName] = useState(show.group_name);
   const [locks, setLocks] = useState(toLocalInput(show.locks_at));
   const when = showDate(show.locks_at);
