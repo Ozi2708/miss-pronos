@@ -231,9 +231,10 @@ function OnStageStrip({ open }) {
           <Badge tone="live" dot>Sur scène</Badge>
           <span className="faint" style={{ marginLeft: 'auto' }}>D’après la régie · touche pour noter</span>
         </div>
-        <div className="scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto' }}>
-          {g.onStage.map((id) => <div key={id} className={fresh.includes(id) ? 'mp-rise' : undefined} style={{ flexShrink: 0 }}>
-            <MissTile miss={g.byId[id]} width={80} note={g.myAvg(id)} onClick={() => open(id)} />
+        {/* En grille (et non plus en ligne à faire défiler) : toutes les Miss sur scène se voient d'un coup d'œil. */}
+        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fill, minmax(72px, 1fr))', gap: '12px 8px', justifyItems: 'center' }}>
+          {g.onStage.map((id) => <div key={id} className={fresh.includes(id) ? 'mp-rise' : undefined}>
+            <MissTile miss={g.byId[id]} width={72} note={g.myAvg(id)} onClick={() => open(id)} />
           </div>)}
         </div>
       </div>
