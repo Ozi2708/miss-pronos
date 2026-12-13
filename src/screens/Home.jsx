@@ -2,6 +2,7 @@ import { Countdown, Button, Card, ProgressBar, PointsPill, Icon, Badge, MissPort
 import { useGame } from '../store/game-store.jsx';
 import { goTab, navigate } from '../lib/nav.js';
 import { Screen, Wordmark, Eyebrow, showDate, ordinal } from '../components/shared.jsx';
+import { BilanLink } from './MissBilan.jsx';
 import { MAX, STAGES, standings, isReady } from '../game.js';
 import { useMissSheet } from '../components/MissSheet.jsx';
 import { InstallCard } from '../components/InstallSheet.jsx';
@@ -47,6 +48,7 @@ export function Home({ openIntro, openProfile, openInstall }) {
             </div>}
         <div style={{ display: 'flex', justifyContent: 'center', marginTop: 14 }}><Button variant="secondary" size="sm" icon="play" onClick={openIntro}>Comment ça marche&nbsp;?</Button></div>
       </div>
+      {stage >= 1 && <div className="pad" style={{ marginTop: 14 }}><BilanLink /></div>}
 
       <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', padding: '14px 8px 0 var(--gutter)' }}>
         <Eyebrow>Les 31 candidates</Eyebrow>

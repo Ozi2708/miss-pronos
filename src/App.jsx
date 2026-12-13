@@ -19,6 +19,7 @@ import { Regie } from './screens/Regie.jsx';
 import { ProfileSheet } from './screens/Profile.jsx';
 import { InstallSheet, PasswordSheet } from './components/InstallSheet.jsx';
 import { Ligues, Ligue, InviteSheet } from './screens/Ligues.jsx';
+import { MissBilan } from './screens/MissBilan.jsx';
 
 const TABS = [
   { id: '/', label: 'Accueil', icon: 'house' },
@@ -88,7 +89,7 @@ function Shell() {
   if (page === 'pronos') screen = <Pronos />;
   else if (page === 'live') screen = <Live pick={sub} />;
   else if (page === 'duel') screen = <Duel />;
-  else if (page === 'miss') screen = <LesMiss />;
+  else if (page === 'miss') screen = sub === 'bilan' ? <MissBilan /> : <LesMiss />;
   else if (page === 'classement') screen = <Classement />;
   else if (page === 'regie' && g.isAdmin) screen = <Regie />;
   else if (page === 'ligues') screen = sub ? <Ligue id={sub} /> : <Ligues />;

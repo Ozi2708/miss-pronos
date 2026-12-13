@@ -4,6 +4,7 @@ import { useMemo, useState } from 'react';
 import { TopBar, SegmentedControl, Icon, missLabel } from '../ds/index.js';
 import { useGame } from '../store/game-store.jsx';
 import { Screen, Tap } from '../components/shared.jsx';
+import { BilanLink } from './MissBilan.jsx';
 import { useMissSheet } from '../components/MissSheet.jsx';
 import { useFiches, maillotUrl, metres } from '../lib/fiches.js';
 import { useSeen } from '../lib/seen.js';
@@ -54,6 +55,7 @@ export function LesMiss() {
       <div className="pad muted" style={{ marginTop: 14 }}>
         {unseen.length ? <>Tu en as découvert <b style={{ color: 'var(--or-300)' }}>{g.candidates.length - unseen.length}</b> sur {g.candidates.length}. Touche une Miss pour ouvrir sa fiche.</> : 'Tu as découvert les 31 Miss. Touche une carte pour revoir sa fiche.'}
       </div>
+      {stage >= 1 && <div className="pad" style={{ marginTop: 14 }}><BilanLink /></div>}
       <div className="scroll" style={{ display: 'flex', gap: 8, overflowX: 'auto', padding: '12px var(--gutter) 4px' }}>{filters.map(chip)}</div>
 
       {filter === 'all' && <EnBref fiches={fiches} open={openMiss} />}

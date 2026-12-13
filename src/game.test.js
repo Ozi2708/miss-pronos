@@ -1,6 +1,6 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, normPlayer, standings, score, tieNote, round, trophies, status, effectiveStage, votesClosed, scopePlayers, favorites, eloUpdate } from './game.js';
+import { MAX, PRONO_MAX, LIVE_MAX, AT_STAKE, normPlayer, standings, score, tieNote, round, trophies, status, effectiveStage, votesClosed, scopePlayers, favorites, eloUpdate, missVerdict, reachOf } from './game.js';
 
 const R = {
   top12: ['tahiti', 'normandie', 'guadeloupe', 'martinique', 'provence', 'alsace', 'reunion', 'corse', 'iledefrance', 'nouvellecaledonie', 'bretagne', 'guyane'],
@@ -157,4 +157,33 @@ test('ligue : seulement ses membres, et moi toujours', () => {
   assert.deepEqual(scopePlayers(ps, null).map((p) => p.id), ['moi', 'a', 'b', 'c']);
   assert.deepEqual(scopePlayers(ps, { members: [{ id: 'b' }, { id: 'moi' }, { id: 'parti' }] }).map((p) => p.id), ['moi', 'b']);
   assert.deepEqual(scopePlayers(ps, { members: [{ id: 'c' }] }).map((p) => p.id), ['moi', 'c']);
+});
+
+test('tops & flops des Miss : favorites, chutes, surprises et notes face au résultat', () => {
+  const ids = ['tahiti', 'normandie', 'guadeloupe', 'martinique', 'provence', 'alsace', 'reunion', 'corse', 'iledefrance', 'nouvellecaledonie', 'bretagne', 'guyane', 'lorraine', 'picardie', 'aquitaine'];
+  const C = ids.map((id) => ({ id }));
+  // Trois joueurs : tous misent sur Lorraine (éliminée) ; personne ne croit en Provence (4e dauphine… ici 3e place).
+  const fan = (n, top3) => normPlayer({ id: n, name: n, prono: { top12: ['lorraine', 'aquitaine', 'tahiti', 'guadeloupe', 'normandie', 'martinique', 'alsace', 'reunion', 'corse', 'iledefrance', 'bretagne', 'guyane'], top3 }, live: { top12: [], top5: ['tahiti', 'guadeloupe', 'corse', 'normandie', 'martinique'], podium: [null, null, null, null, null] } });
+  const P = [fan('x', ['guadeloupe', 'tahiti', 'lorraine']), fan('y', ['lorraine', 'tahiti', 'guadeloupe']), fan('z', ['tahiti', 'guadeloupe', 'corse']), blank];
+  const notes = { tahiti: 4.5, guadeloupe: 4, corse: 3.9, lorraine: 3.8, provence: 2, martinique: 2.5, normandie: 3 };
+  assert.equal(missVerdict(P, C, 0, R).ready, false, 'rien avant le Top 12');
+  assert.equal(reachOf('guadeloupe', 3, R), 7);
+  assert.equal(reachOf('normandie', 3, R), 3);
+  assert.equal(reachOf('lorraine', 1, R), 0);
+  const v = missVerdict(P, C, 3, R, (id) => notes[id] ?? null);
+  assert.equal(v.n, 3, 'seuls les joueurs avec un prono comptent');
+  assert.equal(v.winner.id, 'guadeloupe');
+  assert.equal(v.mfFound, 1);
+  assert.ok(!v.tops.some((x) => x.id === 'guadeloupe'), 'Miss France est à part, pas dans « vu juste »');
+  assert.deepEqual(v.tops.map((x) => x.id), ['tahiti', 'martinique', 'normandie']);
+  assert.deepEqual(v.flops.map((x) => x.id), ['lorraine', 'aquitaine'], 'choisies par tous, éliminées');
+  assert.equal(v.flops[0].mf, 1);
+  assert.deepEqual(v.stopped.map((x) => x.id), ['corse'], 'dans 3 Top 5 du live, pas finaliste');
+  assert.equal(v.surprises[0].id, 'provence', 'personne n’y croyait, elle finit sur le podium');
+  assert.equal(v.surprises[0].top12, 0);
+  assert.equal(v.coeur[0].id, 'tahiti');
+  assert.equal(v.sous[0].id, 'provence', 'la moins bien notée qui est allée loin');
+  assert.equal(v.perfect5, 0);
+  assert.equal(v.avg12, 10, '10 qualifiées sur 12 dans chaque prono');
+  assert.equal(v.best12, 10);
 });

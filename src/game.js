@@ -217,3 +217,48 @@ export function scopePlayers(players, league) {
   const ids = new Set(league.members.map((m) => m.id));
   return players.filter((p) => p.me || ids.has(p.id));
 }
+
+// ---------- Tops & flops des Miss : ce que le groupe avait vu (pronos, revotes, notes) face au résultat officiel ----------
+/** Jusqu'où une Miss est allée à l'étape `s` : 7 Miss France … 3 4e dauphine, 2 Top 5, 1 Top 12, 0 éliminée, null avant le Top 12. */
+export function reachOf(id, s, R) {
+  if (s >= 3 && R.podium.includes(id)) return 7 - R.podium.indexOf(id);
+  if (s >= 2 && R.top5.includes(id)) return 2;
+  if (s >= 1 && R.top12.includes(id)) return 1;
+  return s >= 1 ? 0 : null;
+}
+
+/**
+ * Le bilan des Miss pour un groupe (ou une ligue) : favorites qui ont réussi, favorites tombées, surprises,
+ * et les notes du groupe face au jury. `note(id)` donne la moyenne du groupe (ou null).
+ * Rien avant l'annonce du Top 12 (ready: false).
+ */
+export function missVerdict(players, candidates, s, R, note = () => null) {
+  const voters = players.filter((p) => p.prono.top12.length > 0);
+  const n = voters.length;
+  const rows = candidates.map((m) => ({
+    id: m.id,
+    reach: reachOf(m.id, s, R),
+    top12: voters.filter((p) => p.prono.top12.includes(m.id)).length,
+    mf: voters.filter((p) => p.prono.top3[0] === m.id).length,
+    live5: players.filter((p) => p.live.top5.includes(m.id)).length,
+    liveMf: players.filter((p) => p.live.podium[0] === m.id).length,
+    note: note(m.id),
+  }));
+  if (s < 1 || !n) return { ready: false, n };
+  const sorted = (list, f) => list.slice().sort((a, b) => f(a, b) || a.id.localeCompare(b.id));
+  const share = (x) => x.top12 / n;
+  const bar = s >= 2 ? 2 : 1; // « aller loin » : Top 5 dès qu'il est connu, sinon Top 12
+  const winner = s >= 3 && R.podium[0] ? rows.find((x) => x.id === R.podium[0]) : null; // à part, en tête de page
+  const tops = sorted(rows.filter((x) => x !== winner && x.reach >= bar && share(x) >= 0.4), (a, b) => b.reach - a.reach || b.top12 - a.top12).slice(0, 3);
+  const flops = sorted(rows.filter((x) => x.reach === 0 && share(x) >= 1 / 3), (a, b) => b.top12 - a.top12 || b.mf - a.mf).slice(0, 4);
+  const stopped = s >= 2 ? sorted(rows.filter((x) => x.reach === 1 && x.live5 >= 2), (a, b) => b.live5 - a.live5).slice(0, 2) : [];
+  const surprises = sorted(rows.filter((x) => x.reach >= 1 && share(x) <= 0.3), (a, b) => b.reach - a.reach || a.top12 - b.top12).slice(0, 3);
+  const rated = rows.filter((x) => x.note != null);
+  const coeur = rated.length >= 6 ? sorted(rated, (a, b) => b.note - a.note).slice(0, 3) : [];
+  const sous = rated.length >= 6 ? sorted(rated.filter((x) => x.reach >= 1), (a, b) => a.note - b.note).slice(0, 3) : [];
+  const avg12 = voters.reduce((a, p) => a + hitsIn(p.prono.top12, R.top12), 0) / n;
+  const mfFound = winner ? voters.filter((p) => p.prono.top3[0] === winner.id).length : null;
+  const perfect5 = s >= 2 ? players.filter((p) => hitsIn(p.live.top5, R.top5) === 5).length : null;
+  const best12 = Math.max(...voters.map((p) => hitsIn(p.prono.top12, R.top12)));
+  return { ready: true, n, winner, tops, flops, stopped, surprises, coeur, sous, avg12, best12, mfFound, perfect5 };
+}

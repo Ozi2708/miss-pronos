@@ -13,6 +13,7 @@ import { explain } from '../lib/errors.js';
 import { Screen, Eyebrow, Tap, ordinal, fr1, pts, showDate } from '../components/shared.jsx';
 import { useMissSheet } from '../components/MissSheet.jsx';
 import { LeagueChips, useShareLeague } from './Ligues.jsx';
+import { BilanLink } from './MissBilan.jsx';
 import { useFiches, cultureLabel, frDate } from '../lib/fiches.js';
 
 const CultureQuiz = lazy(() => import('../components/CultureQuiz.jsx'));
@@ -49,7 +50,7 @@ export function Classement() {
       <div key={scopeKey} className={firstScope.current !== scopeKey ? 'mp-fade' : undefined}>
         {view === 'joueurs' && <ClJoueurs open={(id) => setSheet({ kind: 'player', id })} bareme={() => setSheet({ kind: 'bareme' })} />}
         {view === 'soiree' && <ClSoiree />}
-        {view === 'miss' && <ClMiss />}
+        {view === 'miss' && <>{stage >= 1 && <div className="pad" style={{ paddingBottom: 16 }}><BilanLink /></div>}<ClMiss /></>}
         {view === 'trophees' && <ClTrophees />}
       </div>
       {sheet && createPortal(<Sheet label={sheet.kind === 'bareme' ? 'Barème' : sheet.kind === 'rename' ? 'Renommer le groupe' : 'Joueur'} onClose={() => setSheet(null)} maxHeight={sheet.kind === 'rename' ? '70%' : undefined}>
@@ -276,14 +277,14 @@ function ClRound({ r }) {
 }
 
 // ---------- Miss ----------
-function ClFace({ id, size = 40 }) {
+export function ClFace({ id, size = 40 }) {
   const g = useGame();
   const m = g.byId[id];
   return <span style={{ position: 'relative', width: size, height: size, flexShrink: 0, borderRadius: 10, overflow: 'hidden', background: 'var(--nuit-700)' }}>
     {m?.photo && <img src={m.photo} alt="" style={{ position: 'absolute', inset: 0, width: '100%', height: '100%', objectFit: 'cover', objectPosition: '50% 6%' }} />}
   </span>;
 }
-function ClStatus({ id }) {
+export function ClStatus({ id }) {
   const g = useGame();
   const st = status(id, g.stage, g.R);
   if (!st) return null;
